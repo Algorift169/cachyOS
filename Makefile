@@ -40,6 +40,7 @@ LDFLAGS := $(TARGET_LDFLAGS) -T linker.ld -nostdlib
 ASM_SRCS := \
     arch/x86/boot/entry.asm \
     arch/x86/cpu/gdt_flush.asm \
+    arch/x86/cpu/context_switch.asm \
     arch/x86/interrupts/isr.asm \
     arch/x86/interrupts/syscall_entry.asm \
     arch/x86/mm/paging.asm
@@ -48,7 +49,19 @@ C_SRCS := \
     kernel/main.c \
     kernel/core/log.c \
     kernel/panic/panic.c \
+    kernel/process/pcb.c \
     kernel/process/process.c \
+    kernel/scheduler/ready_queue.c \
+    kernel/scheduler/scheduler.c \
+    kernel/scheduler/scheduler_stats.c \
+    kernel/scheduler/algorithms/sjf.c \
+    kernel/scheduler/algorithms/srtf.c \
+    kernel/scheduler/algorithms/round_robin.c \
+    kernel/scheduler/algorithms/priority.c \
+    kernel/scheduler/visualizer/dashboard.c \
+    kernel/scheduler/visualizer/process_table.c \
+    kernel/scheduler/visualizer/gantt_chart.c \
+    kernel/scheduler/visualizer/scheduler_stats.c \
     kernel/syscall/syscall.c \
     arch/x86/cpu/gdt.c \
     arch/x86/interrupts/idt.c \
@@ -68,6 +81,7 @@ C_SRCS := \
     mm/heap/heap.c \
     tests/memory/mm_test.c \
     tests/filesystem/fs_test.c \
+    tests/scheduler/sched_test.c \
     lib/string/string.c \
     lib/format/format.c
 

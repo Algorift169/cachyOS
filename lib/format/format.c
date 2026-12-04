@@ -27,7 +27,7 @@ static uint64_t udivmod64_small(uint64_t n, uint32_t base, uint32_t *rem_out) {
 
 static void format_uint64(char *buf, size_t size, size_t *pos, uint64_t val,
                           uint32_t base, bool upper, int width, char pad,
-                          bool neg) {
+                          bool neg, bool left_align) {
     char tmp[32];
     int idx = 0;
     const char *digits = upper ? "0123456789ABCDEF" : "0123456789abcdef";
@@ -43,17 +43,28 @@ static void format_uint64(char *buf, size_t size, size_t *pos, uint64_t val,
     }
 
     int total_len = idx + (neg ? 1 : 0);
-    if (neg && pad == '0') {
+    if (!left_align) {
+        if (neg && pad == '0') {
+            emit_char(buf, size, pos, '-');
+        }
+        for (int i = total_len; i < width; i++) {
+            emit_char(buf, size, pos, pad);
+        }
+        if (neg && pad != '0') {
+            emit_char(buf, size, pos, '-');
+        }
+    } else if (neg) {
         emit_char(buf, size, pos, '-');
     }
-    for (int i = total_len; i < width; i++) {
-        emit_char(buf, size, pos, pad);
-    }
-    if (neg && pad != '0') {
-        emit_char(buf, size, pos, '-');
-    }
+
     while (idx > 0) {
         emit_char(buf, size, pos, tmp[--idx]);
+    }
+
+    if (left_align) {
+        for (int i = total_len; i < width; i++) {
+            emit_char(buf, size, pos, ' ');
+        }
     }
 }
 
@@ -141,13 +152,15 @@ int vsnprintf(char *buf, size_t size, const char *fmt, va_list ap) {
                                        : (int64_t)va_arg(ap, int32_t);
             bool neg = val < 0;
             uint64_t uval = neg ? (uint64_t)(-val) : (uint64_t)val;
-            format_uint64(buf, size, &pos, uval, 10, false, width, pad, neg);
+            format_uint64(buf, size, &pos, uval, 10, false, width, pad, neg,
+                          left_align);
             break;
         }
         case 'u': {
             uint64_t val = is_long_long ? va_arg(ap, uint64_t)
                                         : (uint64_t)va_arg(ap, uint32_t);
-            format_uint64(buf, size, &pos, val, 10, false, width, pad, false);
+            format_uint64(buf, size, &pos, val, 10, false, width, pad, false,
+                          left_align);
             break;
         }
         case 'x':
@@ -155,7 +168,7 @@ int vsnprintf(char *buf, size_t size, const char *fmt, va_list ap) {
             uint64_t val = is_long_long ? va_arg(ap, uint64_t)
                                         : (uint64_t)va_arg(ap, uint32_t);
             format_uint64(buf, size, &pos, val, 16, spec == 'X', width, pad,
-                          false);
+                          false, left_align);
             break;
         }
         case 'p': {
@@ -163,7 +176,7 @@ int vsnprintf(char *buf, size_t size, const char *fmt, va_list ap) {
             emit_char(buf, size, &pos, '0');
             emit_char(buf, size, &pos, 'x');
             format_uint64(buf, size, &pos, (uint64_t)ptr, 16, false, 8, '0',
-                          false);
+                          false, false);
             break;
         }
         default:

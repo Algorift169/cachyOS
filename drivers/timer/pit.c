@@ -34,6 +34,10 @@ static void pit_irq_handler(registers_t *regs) {
     (void)regs;
     timer_ticks++;
 
+    /* Acknowledge IRQ0 before callbacks so timer-driven context switches
+       do not leave IRQ0 masked on the PIC. */
+    pic_send_eoi(0);
+
     for (int i = 0; i < MAX_TIMER_CALLBACKS; i++) {
         if (callbacks[i] != 0) {
             callbacks[i](timer_ticks);

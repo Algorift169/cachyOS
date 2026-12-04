@@ -16,6 +16,7 @@
 #include "kernel/multiboot2.h"
 #include "kernel/panic.h"
 #include "kernel/process.h"
+#include "kernel/scheduler.h"
 #include "kernel/syscall.h"
 #include "kernel/tests.h"
 #include "mm/heap.h"
@@ -90,10 +91,14 @@ void kernel_main(uint32_t magic, uint32_t mb2_addr) {
     if (!process_init()) {
         PANIC("Process foundation initialization failed");
     }
+    if (!scheduler_init(SCHED_POLICY_RR)) {
+        PANIC("Scheduler initialization failed");
+    }
     syscall_init();
 
     klog_info("test", "Running kernel subsystem verification suite...");
-    if (!test_memory_subsystems() || !test_filesystem_and_syscalls()) {
+    if (!test_memory_subsystems() || !test_filesystem_and_syscalls() ||
+        !test_scheduler_and_multitasking()) {
         PANIC("Kernel self-test suite failed");
     }
 
