@@ -12,6 +12,8 @@ typedef enum {
 
 void kprintf(const char *fmt, ...);
 void klog(klog_level_t level, const char *subsystem, const char *fmt, ...);
+void kernel_log_enable_persistence(void);
+void kernel_log_stop_screen(void);
 
 #define klog_info(sub, ...)  klog(KLOG_INFO, (sub), __VA_ARGS__)
 #define klog_ok(sub, ...)    klog(KLOG_OK, (sub), __VA_ARGS__)

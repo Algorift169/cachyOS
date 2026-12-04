@@ -7,6 +7,7 @@
 #include <stdint.h>
 
 #define CONSOLE_LEFT_COLS   54U
+#define CONSOLE_MAX_COLS    VGA_WIDTH
 #define CONSOLE_SEP_COL     54U
 #define CONSOLE_RIGHT_COL   55U
 #define CONSOLE_RIGHT_COLS  25U
@@ -17,6 +18,8 @@
 void console_init(void);
 void console_clear_left(void);
 void console_set_color(vga_color_t fg, vga_color_t bg);
+void console_set_dashboard_visible(bool visible);
+bool console_dashboard_visible(void);
 void console_putc(char c);
 void console_write(const char *str);
 void console_printf(const char *fmt, ...);

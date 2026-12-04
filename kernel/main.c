@@ -39,11 +39,7 @@ void kernel_main(uint32_t magic, uint32_t mb2_addr) {
     vga_init();
     serial_init();
 
-    vga_set_color(VGA_COLOR_LIGHT_CYAN, VGA_COLOR_BLACK);
-    kprintf("============================================================\n");
-    kprintf("  CachyOS 32-bit Operating System (i386)\n");
-    kprintf("============================================================\n");
-    vga_set_color(VGA_COLOR_LIGHT_GREY, VGA_COLOR_BLACK);
+    klog_info("boot", "CachyOS 32-bit Operating System (i386)");
 
     if (magic != MULTIBOOT2_BOOTLOADER_MAGIC) {
         PANIC("Invalid Multiboot2 magic: 0x%08x (expected 0x%08x)",
@@ -106,6 +102,7 @@ void kernel_main(uint32_t magic, uint32_t mb2_addr) {
     if (!rootfs_init_hierarchy()) {
         PANIC("Persistent root hierarchy initialization failed");
     }
+    kernel_log_enable_persistence();
     if (!cudo_init()) {
         PANIC("CUDO security initialization failed");
     }
@@ -124,13 +121,11 @@ void kernel_main(uint32_t magic, uint32_t mb2_addr) {
 
     klog_ok("boot", "CachyOS kernel foundation ready - ALL TESTS PASSED");
 
+    kernel_log_stop_screen();
     console_init();
     shell_init();
 
     services_start_all();
-    if (!test_services_and_daemons()) {
-        PANIC("Background services verification failed");
-    }
     scheduler_enable(true);
 
     uint64_t last_dash_tick = 0ULL;

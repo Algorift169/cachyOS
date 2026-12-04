@@ -31,7 +31,7 @@ CFLAGS := $(TARGET_CFLAGS) -std=c11 -ffreestanding -fno-stack-protector \
           -fno-pic -fno-pie -nostdlib -O2 -g \
           -Wall -Wextra -Wshadow -Wpointer-arith \
           -Werror=implicit-function-declaration -Werror=return-type \
-          -Iinclude
+          -Iinclude -I.
 
 ASFLAGS := -f elf32 -g -F dwarf
 LDFLAGS := $(TARGET_LDFLAGS) -T linker.ld -nostdlib
@@ -96,6 +96,11 @@ C_SRCS := \
     cmd/commands/iostat.c \
     cmd/commands/devinfo.c \
     cmd/commands/top.c \
+    cmd/commands/scd/parser.c \
+    cmd/commands/scd/formatter.c \
+    cmd/commands/scd/simulation.c \
+    cmd/commands/scd/live.c \
+    cmd/commands/scd/scd.c \
     cmd/shell.c \
     mm/pmm/pmm.c \
     mm/vmm/vmm.c \
@@ -105,6 +110,7 @@ C_SRCS := \
     tests/filesystem/persist_test.c \
     tests/scheduler/sched_test.c \
     tests/shell/shell_test.c \
+    tests/shell/scd_test.c \
     tests/services/service_test.c \
     lib/string/string.c \
     lib/format/format.c

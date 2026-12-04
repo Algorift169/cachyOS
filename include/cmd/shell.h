@@ -5,8 +5,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define SHELL_MAX_INPUT   128U
-#define SHELL_MAX_ARGS    16U
+#define SHELL_MAX_INPUT   256U
+#define SHELL_MAX_ARGS    40U
 #define SHELL_MAX_PATH    256U
 #define SHELL_HISTORY_MAX 16U
 #define SHELL_DEFAULT_CWD "/user/home/Desktop"
@@ -32,5 +32,6 @@ bool cmd_meminfo(int argc, char *argv[]);
 bool cmd_iostat(int argc, char *argv[]);
 bool cmd_devinfo(int argc, char *argv[]);
 bool cmd_top(int argc, char *argv[]);
+bool cmd_scd(int argc, char *argv[]);
 
 #endif /* CMD_SHELL_H */

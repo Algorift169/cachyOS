@@ -4,6 +4,7 @@
 #include "kernel/log.h"
 #include "kernel/recovery.h"
 #include "kernel/rootfs.h"
+#include "kernel/service.h"
 #include "lib/string.h"
 
 static bool cudo_test_cb(void *arg) {
@@ -39,6 +40,10 @@ bool test_persistence_and_security(void) {
     }
 
     /* 3. Verify /blackhole discard interface */
+    if (blackhole_service_get_stats().discard_bytes == 0U) {
+        klog_error("test", "Boot logs were not forwarded to blackhole");
+        return false;
+    }
     int bfd = vfs_open("/blackhole/null", VFS_O_RDWR | VFS_O_CREAT);
     if (bfd < 0) {
         klog_error("test", "Failed to open /blackhole/null");
@@ -145,6 +150,12 @@ bool test_persistence_and_security(void) {
         if (!vfs_stat("/boot/logs/boot.log", &st) || st.size == 0U ||
             !vfs_stat("/system/logs/system.log", &st) || st.size == 0U) {
             klog_error("test", "Test C failed: logs not persisted");
+            return false;
+        }
+        if (!vfs_stat("/boot/log/boot.log", &st) || st.size == 0U ||
+            !vfs_stat("/boot/log/error.log", &st) ||
+            !vfs_stat("/boot/log/warnings.log", &st)) {
+            klog_error("test", "Test C failed: boot log files unavailable");
             return false;
         }
 

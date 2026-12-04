@@ -31,8 +31,8 @@ static void record_history(const char *line) {
 
 static void print_prompt(void) {
     console_set_color(VGA_COLOR_LIGHT_GREEN, VGA_COLOR_BLACK);
-    console_printf("cachy(%s) > ", shell_cwd);
-    console_set_color(VGA_COLOR_LIGHT_GREY, VGA_COLOR_BLACK);
+    console_printf("  cachyOS (%s)\n > ", shell_cwd);
+    console_set_color(VGA_COLOR_WHITE, VGA_COLOR_BLACK);
 }
 
 const char *shell_get_cwd(void) {
@@ -144,6 +144,8 @@ bool shell_execute_line(const char *line) {
         return cmd_devinfo(argc, argv);
     } else if (strcmp(argv[0], "top") == 0) {
         return cmd_top(argc, argv);
+    } else if (strcmp(argv[0], "scd") == 0) {
+        return cmd_scd(argc, argv);
     } else if (strcmp(argv[0], "clear") == 0) {
         console_clear_left();
         return true;
@@ -159,6 +161,7 @@ bool shell_execute_line(const char *line) {
         console_write("  meminfo      Memory statistics\n");
         console_write("  iostat       I/O & blackhole stats\n");
         console_write("  devinfo      Detected devices\n");
+        console_write("  scd          Scheduling control & demo\n");
         console_write("  clear        Clear terminal\n");
         return true;
     }
@@ -184,6 +187,7 @@ void shell_poll(void) {
         char c = keyboard_getchar();
         if (c == '\n' || c == '\r') {
             console_write("\n");
+            console_set_color(VGA_COLOR_LIGHT_GREY, VGA_COLOR_BLACK);
             input_buf[input_len] = '\0';
             (void)shell_execute_line(input_buf);
             input_len = 0U;

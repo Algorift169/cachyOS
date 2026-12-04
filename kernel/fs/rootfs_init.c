@@ -35,6 +35,15 @@ static bool ensure_file_default(const char *path, const char *default_content,
     return true;
 }
 
+static bool truncate_file(const char *path) {
+    int fd = vfs_open(path, VFS_O_WRONLY | VFS_O_TRUNC);
+    if (fd < 0) {
+        return false;
+    }
+    (void)vfs_close(fd);
+    return true;
+}
+
 void rootfs_append_log(const char *path, const char *line) {
     if (path == NULL || line == NULL) {
         return;
@@ -43,11 +52,15 @@ void rootfs_append_log(const char *path, const char *line) {
     if (fd < 0) {
         return;
     }
-    char buf[256];
+    char buf[544];
     int n = snprintf(buf, sizeof(buf), "[%u] %s\n",
                      (uint32_t)timer_get_ticks(), line);
     if (n > 0) {
-        (void)vfs_write(fd, buf, (uint32_t)n);
+        uint32_t len = (uint32_t)n;
+        if (len >= sizeof(buf)) {
+            len = sizeof(buf) - 1U;
+        }
+        (void)vfs_write(fd, buf, len);
     }
     vfs_close(fd);
 }
@@ -56,6 +69,7 @@ static const char *const REQUIRED_DIRS[] = {
     "/blackhole",
     "/boot",
     "/boot/config",
+    "/boot/log",
     "/boot/logs",
     "/boot/kernel",
     "/system",
@@ -98,7 +112,7 @@ bool rootfs_init_hierarchy(void) {
         }
     }
 
-    /* /boot/config & /boot/logs */
+    /* /boot/config and persistent boot logs */
     if (!ensure_file_default("/boot/config/boot.conf",
                              "root=hda\nfs=cfs\nmode=persistent\n", 0644U) ||
         !ensure_file_default("/boot/config/kernel.conf",
@@ -107,7 +121,15 @@ bool rootfs_init_hierarchy(void) {
                              "loader=grub2-multiboot2\ntimeout=3\n", 0644U) ||
         !ensure_file_default("/boot/logs/boot.log", "", 0644U) ||
         !ensure_file_default("/boot/logs/error.log", "", 0644U) ||
-        !ensure_file_default("/boot/logs/warnings.log", "", 0644U)) {
+        !ensure_file_default("/boot/logs/warnings.log", "", 0644U) ||
+        !ensure_file_default("/boot/log/boot.log", "", 0644U) ||
+        !ensure_file_default("/boot/log/error.log", "", 0644U) ||
+        !ensure_file_default("/boot/log/warnings.log", "", 0644U)) {
+        return false;
+    }
+    if (!truncate_file("/boot/log/boot.log") ||
+        !truncate_file("/boot/log/error.log") ||
+        !truncate_file("/boot/log/warnings.log")) {
         return false;
     }
 

@@ -2,6 +2,7 @@
 #include "arch/x86/io.h"
 #include "drivers/serial.h"
 #include "drivers/vga.h"
+#include "kernel/log.h"
 #include "lib/format.h"
 #include <stdarg.h>
 
@@ -14,6 +15,8 @@ void kernel_panic(const char *file, uint32_t line, const char *fmt, ...) {
     va_start(ap, fmt);
     vsnprintf(msg, sizeof(msg), fmt, ap);
     va_end(ap);
+
+    klog_error("panic", "%s:%u: %s", file, line, msg);
 
     vga_set_color(VGA_COLOR_WHITE, VGA_COLOR_RED);
     vga_write("\n=== KERNEL PANIC ===\n");
