@@ -1,0 +1,150 @@
+# CachyOS 32-bit Operating System Makefile
+
+BUILD_DIR := build
+ISO_DIR   := $(BUILD_DIR)/isodir
+KERNEL    := $(BUILD_DIR)/cachyos.elf
+ISO       := $(BUILD_DIR)/cachyos.iso
+DISK_IMG  := $(BUILD_DIR)/disk.img
+MKFS_CFS  := $(BUILD_DIR)/mkfs_cfs
+OS_LOG    := os.log
+QEMU_RAM  := 4G
+
+# Toolchain detection (prefer i686-elf cross-compiler if available)
+ifneq ($(shell which i686-elf-gcc 2>/dev/null),)
+    CC      := i686-elf-gcc
+    LD      := i686-elf-ld
+    HOST_CC := gcc
+    TARGET_CFLAGS :=
+    TARGET_LDFLAGS :=
+else
+    CC      := gcc
+    LD      := ld
+    HOST_CC := gcc
+    TARGET_CFLAGS := -m32
+    TARGET_LDFLAGS := -m elf_i386
+endif
+
+AS   := nasm
+QEMU := qemu-system-i386
+
+CFLAGS := $(TARGET_CFLAGS) -std=c11 -ffreestanding -fno-stack-protector \
+          -fno-pic -fno-pie -nostdlib -O2 -g \
+          -Wall -Wextra -Wshadow -Wpointer-arith \
+          -Werror=implicit-function-declaration -Werror=return-type \
+          -Iinclude
+
+ASFLAGS := -f elf32 -g -F dwarf
+LDFLAGS := $(TARGET_LDFLAGS) -T linker.ld -nostdlib
+
+# Kernel sources
+ASM_SRCS := \
+    arch/x86/boot/entry.asm \
+    arch/x86/cpu/gdt_flush.asm \
+    arch/x86/interrupts/isr.asm \
+    arch/x86/interrupts/syscall_entry.asm \
+    arch/x86/mm/paging.asm
+
+C_SRCS := \
+    kernel/main.c \
+    kernel/core/log.c \
+    kernel/panic/panic.c \
+    kernel/process/process.c \
+    kernel/syscall/syscall.c \
+    arch/x86/cpu/gdt.c \
+    arch/x86/interrupts/idt.c \
+    arch/x86/interrupts/isr.c \
+    arch/x86/interrupts/pic.c \
+    drivers/video/vga.c \
+    drivers/serial/serial.c \
+    drivers/timer/pit.c \
+    drivers/keyboard/keyboard.c \
+    drivers/storage/blkdev.c \
+    drivers/storage/ata_pio.c \
+    fs/vfs/vfs.c \
+    fs/ramfs/ramfs.c \
+    fs/cfs/cfs.c \
+    mm/pmm/pmm.c \
+    mm/vmm/vmm.c \
+    mm/heap/heap.c \
+    tests/memory/mm_test.c \
+    tests/filesystem/fs_test.c \
+    lib/string/string.c \
+    lib/format/format.c
+
+ASM_OBJS := $(patsubst %.asm,$(BUILD_DIR)/obj/%.asm.o,$(ASM_SRCS))
+C_OBJS   := $(patsubst %.c,$(BUILD_DIR)/obj/%.c.o,$(C_SRCS))
+OBJS     := $(ASM_OBJS) $(C_OBJS)
+
+.PHONY: all clean iso os vdisk launch run debug test format
+
+all: $(KERNEL)
+
+$(KERNEL): $(OBJS) linker.ld
+	@mkdir -p $(dir $@)
+	$(LD) $(LDFLAGS) -o $@ $(OBJS)
+	@if command -v grub-file >/dev/null 2>&1; then \
+		grub-file --is-x86-multiboot2 $@ || (echo "ERROR: Invalid Multiboot2 header!" && exit 1); \
+	fi
+	@echo "[BUILD] Kernel linked: $@"
+
+$(BUILD_DIR)/obj/%.asm.o: %.asm
+	@mkdir -p $(dir $@)
+	$(AS) $(ASFLAGS) $< -o $@
+
+$(BUILD_DIR)/obj/%.c.o: %.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+os: $(ISO)
+
+iso: $(ISO)
+
+vdisk: $(DISK_IMG)
+
+$(ISO): $(KERNEL) boot/grub/grub.cfg
+	@mkdir -p $(ISO_DIR)/boot/grub
+	cp $(KERNEL) $(ISO_DIR)/boot/cachyos.elf
+	cp boot/grub/grub.cfg $(ISO_DIR)/boot/grub/grub.cfg
+	grub-mkrescue -o $@ $(ISO_DIR) >/dev/null 2>&1
+	@echo "[BUILD] Bootable ISO created: $@"
+
+$(MKFS_CFS): tools/mkfs_cfs.c include/fs/cfs.h
+	@mkdir -p $(dir $@)
+	$(HOST_CC) -std=c11 -O2 -Wall -Wextra -Iinclude $< -o $@
+
+$(DISK_IMG): $(MKFS_CFS)
+	@mkdir -p $(dir $@)
+	$(MKFS_CFS) format $@ 4
+	@printf "Hello from CachyOS CFS on-disk filesystem!\n" > $(BUILD_DIR)/hello.txt
+	$(MKFS_CFS) add $@ $(BUILD_DIR)/hello.txt hello.txt
+	$(MKFS_CFS) info $@
+
+launch: $(ISO) $(DISK_IMG)
+	$(QEMU) -cdrom $(ISO) -hda $(DISK_IMG) -m $(QEMU_RAM) \
+		-chardev stdio,id=ser0,logfile=$(OS_LOG),signal=off -serial chardev:ser0 \
+		-no-reboot
+
+run: launch
+
+debug: $(ISO) $(DISK_IMG)
+	$(QEMU) -cdrom $(ISO) -hda $(DISK_IMG) -m $(QEMU_RAM) \
+		-chardev stdio,id=ser0,logfile=$(OS_LOG),signal=off -serial chardev:ser0 \
+		-s -S -no-reboot
+
+test: $(ISO) $(DISK_IMG)
+	@echo "[TEST] Booting CachyOS in QEMU (4 GiB RAM, headless verification)..."
+	@rm -f $(OS_LOG)
+	@timeout 6 $(QEMU) -cdrom $(ISO) -hda $(DISK_IMG) -display none -m $(QEMU_RAM) \
+		-serial file:$(OS_LOG) -no-reboot >/dev/null 2>&1 || true
+	@cat $(OS_LOG)
+	@grep -q "ALL TESTS PASSED" $(OS_LOG) || (echo "[FAIL] Boot verification failed!" && exit 1)
+
+format:
+	@if command -v clang-format >/dev/null 2>&1; then \
+		find arch drivers fs include kernel lib mm tools tests -name '*.c' -o -name '*.h' | xargs clang-format -i; \
+	else \
+		echo "clang-format not installed; skipping formatting."; \
+	fi
+
+clean:
+	rm -rf $(BUILD_DIR) $(OS_LOG)

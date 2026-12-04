@@ -1,0 +1,105 @@
+#define __CACHYOS_KERNEL__
+#include "arch/x86/gdt.h"
+#include "arch/x86/idt.h"
+#include "arch/x86/io.h"
+#include "arch/x86/pic.h"
+#include "drivers/ata.h"
+#include "drivers/blkdev.h"
+#include "drivers/keyboard.h"
+#include "drivers/serial.h"
+#include "drivers/timer.h"
+#include "drivers/vga.h"
+#include "fs/cfs.h"
+#include "fs/ramfs.h"
+#include "fs/vfs.h"
+#include "kernel/log.h"
+#include "kernel/multiboot2.h"
+#include "kernel/panic.h"
+#include "kernel/process.h"
+#include "kernel/syscall.h"
+#include "kernel/tests.h"
+#include "mm/heap.h"
+#include "mm/pmm.h"
+#include "mm/vmm.h"
+#include <stdint.h>
+
+extern uint32_t _kernel_start;
+extern uint32_t _kernel_end;
+
+void kernel_main(uint32_t magic, uint32_t mb2_addr) {
+    vga_init();
+    serial_init();
+
+    vga_set_color(VGA_COLOR_LIGHT_CYAN, VGA_COLOR_BLACK);
+    kprintf("============================================================\n");
+    kprintf("  CachyOS 32-bit Operating System (i386)\n");
+    kprintf("============================================================\n");
+    vga_set_color(VGA_COLOR_LIGHT_GREY, VGA_COLOR_BLACK);
+
+    if (magic != MULTIBOOT2_BOOTLOADER_MAGIC) {
+        PANIC("Invalid Multiboot2 magic: 0x%08x (expected 0x%08x)",
+              magic, MULTIBOOT2_BOOTLOADER_MAGIC);
+    }
+    klog_ok("boot", "Multiboot2 magic verified (0x%08x), info @ 0x%08x",
+            magic, mb2_addr);
+    klog_info("kernel", "Kernel image: 0x%08x - 0x%08x (%u KiB)",
+              (uint32_t)&_kernel_start, (uint32_t)&_kernel_end,
+              ((uint32_t)&_kernel_end - (uint32_t)&_kernel_start + 1023U) / 1024U);
+
+    gdt_init();
+    idt_init();
+    pic_init();
+    timer_init(TIMER_DEFAULT_HZ);
+    keyboard_init();
+
+    if (!pmm_init(mb2_addr)) {
+        PANIC("PMM initialization failed");
+    }
+    if (!vmm_init()) {
+        PANIC("VMM paging initialization failed");
+    }
+    if (!heap_init()) {
+        PANIC("Kernel heap initialization failed");
+    }
+
+    cpu_sti();
+
+    ata_init();
+    if (!vfs_init()) {
+        PANIC("VFS initialization failed");
+    }
+    ramfs_register();
+    cfs_register();
+
+    blkdev_t *hda = blkdev_find("hda");
+    if (hda != NULL) {
+        if (!vfs_mount("cfs", "/", hda)) {
+            PANIC("Failed to mount CFS root filesystem on hda");
+        }
+        (void)vfs_mkdir("/ram");
+        if (!vfs_mount("ramfs", "/ram", NULL)) {
+            PANIC("Failed to mount ramfs at /ram");
+        }
+    } else {
+        klog_warn("vfs", "No hda disk found; mounting ramfs as /");
+        if (!vfs_mount("ramfs", "/", NULL)) {
+            PANIC("Failed to mount fallback ramfs on /");
+        }
+    }
+
+    if (!process_init()) {
+        PANIC("Process foundation initialization failed");
+    }
+    syscall_init();
+
+    klog_info("test", "Running kernel subsystem verification suite...");
+    if (!test_memory_subsystems() || !test_filesystem_and_syscalls()) {
+        PANIC("Kernel self-test suite failed");
+    }
+
+    klog_ok("boot", "CachyOS kernel foundation ready - ALL TESTS PASSED");
+
+    for (;;) {
+        cpu_hlt();
+    }
+}
