@@ -1,0 +1,26 @@
+{
+    "C_Cpp.default.configurationProvider": "ms-vscode.cpptools",
+    "C_Cpp.default.includePath": [
+        "${workspaceFolder}/include",
+        "${workspaceFolder}/**"
+    ],
+    "C_Cpp.default.defines": [
+        "__CACHYOS_KERNEL__"
+    ],
+    "C_Cpp.default.cStandard": "c11",
+    "C_Cpp.default.intelliSenseMode": "linux-gcc-x86",
+    "C_Cpp.default.compilerArgs": [
+        "-m32",
+        "-ffreestanding",
+        "-nostdlib",
+        "-I${workspaceFolder}/include"
+    ],
+    "clangd.fallbackFlags": [
+        "-m32",
+        "-std=c11",
+        "-ffreestanding",
+        "-nostdlib",
+        "-I${workspaceFolder}/include",
+        "-D__CACHYOS_KERNEL__"
+    ]
+}

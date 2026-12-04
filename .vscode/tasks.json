@@ -1,0 +1,29 @@
+{
+    "version": 2.0.0,
+    "tasks": [
+        {
+            "label": "Build CachyOS (make os)",
+            "type": "shell",
+            "command": "make os",
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": [
+                "$gcc"
+            ]
+        },
+        {
+            "label": "Launch CachyOS in QEMU (make launch)",
+            "type": "shell",
+            "command": "make launch",
+            "problemMatcher": []
+        },
+        {
+            "label": "Clean CachyOS (make clean)",
+            "type": "shell",
+            "command": "make clean",
+            "problemMatcher": []
+        }
+    ]
+}
