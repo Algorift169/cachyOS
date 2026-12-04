@@ -81,6 +81,22 @@ C_SRCS := \
     kernel/fs/rootfs_init.c \
     kernel/security/cudo.c \
     kernel/recovery/recovery.c \
+    kernel/services/service_mgr.c \
+    kernel/services/services_impl.c \
+    kernel/console/console.c \
+    cmd/parser/parser.c \
+    cmd/commands/ls.c \
+    cmd/commands/cd.c \
+    cmd/commands/print.c \
+    cmd/commands/tree.c \
+    cmd/commands/proc.c \
+    cmd/commands/ps.c \
+    cmd/commands/services.c \
+    cmd/commands/meminfo.c \
+    cmd/commands/iostat.c \
+    cmd/commands/devinfo.c \
+    cmd/commands/top.c \
+    cmd/shell.c \
     mm/pmm/pmm.c \
     mm/vmm/vmm.c \
     mm/heap/heap.c \
@@ -88,6 +104,8 @@ C_SRCS := \
     tests/filesystem/fs_test.c \
     tests/filesystem/persist_test.c \
     tests/scheduler/sched_test.c \
+    tests/shell/shell_test.c \
+    tests/services/service_test.c \
     lib/string/string.c \
     lib/format/format.c
 

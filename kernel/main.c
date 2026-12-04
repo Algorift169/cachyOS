@@ -3,6 +3,8 @@
 #include "arch/x86/idt.h"
 #include "arch/x86/io.h"
 #include "arch/x86/pic.h"
+#include "cmd/shell.h"
+#include "console/console.h"
 #include "drivers/ata.h"
 #include "drivers/blkdev.h"
 #include "drivers/keyboard.h"
@@ -22,6 +24,7 @@
 #include "kernel/recovery.h"
 #include "kernel/rootfs.h"
 #include "kernel/scheduler.h"
+#include "kernel/service.h"
 #include "kernel/syscall.h"
 #include "kernel/tests.h"
 #include "mm/heap.h"
@@ -114,13 +117,30 @@ void kernel_main(uint32_t magic, uint32_t mb2_addr) {
     klog_info("test", "Running kernel subsystem verification suite...");
     if (!test_memory_subsystems() || !test_filesystem_and_syscalls() ||
         !test_persistence_and_security() ||
-        !test_scheduler_and_multitasking()) {
+        !test_scheduler_and_multitasking() ||
+        !test_shell_console()) {
         PANIC("Kernel self-test suite failed");
     }
 
     klog_ok("boot", "CachyOS kernel foundation ready - ALL TESTS PASSED");
 
+    console_init();
+    shell_init();
+
+    services_start_all();
+    if (!test_services_and_daemons()) {
+        PANIC("Background services verification failed");
+    }
+    scheduler_enable(true);
+
+    uint64_t last_dash_tick = 0ULL;
     for (;;) {
+        uint64_t now = timer_get_ticks();
+        if (now - last_dash_tick >= 10ULL) {
+            last_dash_tick = now;
+            console_render_dashboard();
+        }
+        process_yield();
         cpu_hlt();
     }
 }

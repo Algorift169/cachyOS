@@ -1,6 +1,7 @@
 #include "fs/blackhole.h"
 #include "fs/vfs.h"
 #include "kernel/log.h"
+#include "kernel/service.h"
 #include "lib/string.h"
 #include "mm/heap.h"
 
@@ -34,6 +35,7 @@ static int32_t blackhole_write(vfs_node_t *node, uint32_t offset, uint32_t size,
     (void)node;
     (void)offset;
     (void)buf;
+    blackhole_service_record(size);
     return (int32_t)size; /* Discard all written bytes */
 }
 

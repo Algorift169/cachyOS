@@ -169,9 +169,32 @@ static vfs_node_t *traverse_rel(vfs_node_t *start, const char *rel) {
     return curr;
 }
 
+static const char *vfs_normalize_alias(const char *path, char *buf,
+                                       size_t buf_size) {
+    if (path == NULL) {
+        return NULL;
+    }
+    if (strcmp(path, "/user") == 0) {
+        strncpy(buf, "/users", buf_size - 1U);
+        buf[buf_size - 1U] = '\0';
+        return buf;
+    }
+    if (strncmp(path, "/user/", 6U) == 0) {
+        size_t rest_len = strlen(path + 5U);
+        if (6U + rest_len < buf_size) {
+            memcpy(buf, "/users", 6U);
+            memcpy(buf + 6U, path + 5U, rest_len + 1U);
+            return buf;
+        }
+    }
+    return path;
+}
+
 vfs_node_t *vfs_resolve_path(const char *path) {
+    char alias_buf[VFS_MAX_PATH];
+    const char *norm = vfs_normalize_alias(path, alias_buf, sizeof(alias_buf));
     const char *rel = NULL;
-    vfs_mount_entry_t *m = find_mount_for_path(path, &rel);
+    vfs_mount_entry_t *m = find_mount_for_path(norm, &rel);
     if (m == NULL) {
         return NULL;
     }
@@ -180,6 +203,8 @@ vfs_node_t *vfs_resolve_path(const char *path) {
 
 static bool split_parent_and_name(const char *path, vfs_node_t **parent_out,
                                   char *name_out) {
+    char alias_buf[VFS_MAX_PATH];
+    path = vfs_normalize_alias(path, alias_buf, sizeof(alias_buf));
     if (path == NULL || path[0] != '/') {
         return false;
     }

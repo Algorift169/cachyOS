@@ -1,0 +1,36 @@
+#ifndef CMD_SHELL_H
+#define CMD_SHELL_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#define SHELL_MAX_INPUT   128U
+#define SHELL_MAX_ARGS    16U
+#define SHELL_MAX_PATH    256U
+#define SHELL_HISTORY_MAX 16U
+#define SHELL_DEFAULT_CWD "/user/home/Desktop"
+#define SHELL_HOME_DIR    "/user/home"
+
+void shell_init(void);
+void shell_poll(void);
+bool shell_execute_line(const char *line);
+const char *shell_get_cwd(void);
+bool shell_resolve_path(const char *input, char *out, size_t out_size);
+
+int shell_parse_line(const char *line, char *buf, size_t buf_size,
+                     char *argv[], int max_args);
+
+bool cmd_ls(int argc, char *argv[]);
+bool cmd_cd(int argc, char *argv[]);
+bool cmd_print(int argc, char *argv[]);
+bool cmd_tree(int argc, char *argv[]);
+bool cmd_proc(int argc, char *argv[]);
+bool cmd_ps(int argc, char *argv[]);
+bool cmd_services(int argc, char *argv[]);
+bool cmd_meminfo(int argc, char *argv[]);
+bool cmd_iostat(int argc, char *argv[]);
+bool cmd_devinfo(int argc, char *argv[]);
+bool cmd_top(int argc, char *argv[]);
+
+#endif /* CMD_SHELL_H */

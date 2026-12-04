@@ -1,0 +1,207 @@
+#include "cmd/shell.h"
+#include "console/console.h"
+#include "drivers/keyboard.h"
+#include "lib/format.h"
+#include "lib/string.h"
+
+char shell_cwd[SHELL_MAX_PATH] = SHELL_DEFAULT_CWD;
+
+static char input_buf[SHELL_MAX_INPUT];
+static size_t input_len = 0U;
+
+static char history[SHELL_HISTORY_MAX][SHELL_MAX_INPUT];
+static uint32_t history_count = 0U;
+
+static void record_history(const char *line) {
+    if (line == NULL || line[0] == '\0') {
+        return;
+    }
+    if (history_count < SHELL_HISTORY_MAX) {
+        strncpy(history[history_count], line, SHELL_MAX_INPUT - 1U);
+        history[history_count][SHELL_MAX_INPUT - 1U] = '\0';
+        history_count++;
+    } else {
+        for (uint32_t i = 0; i < SHELL_HISTORY_MAX - 1U; i++) {
+            memcpy(history[i], history[i + 1U], SHELL_MAX_INPUT);
+        }
+        strncpy(history[SHELL_HISTORY_MAX - 1U], line, SHELL_MAX_INPUT - 1U);
+        history[SHELL_HISTORY_MAX - 1U][SHELL_MAX_INPUT - 1U] = '\0';
+    }
+}
+
+static void print_prompt(void) {
+    console_set_color(VGA_COLOR_LIGHT_GREEN, VGA_COLOR_BLACK);
+    console_printf("cachy(%s) > ", shell_cwd);
+    console_set_color(VGA_COLOR_LIGHT_GREY, VGA_COLOR_BLACK);
+}
+
+const char *shell_get_cwd(void) {
+    return shell_cwd;
+}
+
+bool shell_resolve_path(const char *input, char *out, size_t out_size) {
+    if (input == NULL || out == NULL || out_size < 2U) {
+        return false;
+    }
+
+    char raw[SHELL_MAX_PATH];
+    if (input[0] == '\0' || strcmp(input, "~") == 0) {
+        strncpy(raw, SHELL_HOME_DIR, sizeof(raw) - 1U);
+        raw[sizeof(raw) - 1U] = '\0';
+    } else if (strncmp(input, "~/", 2U) == 0) {
+        snprintf(raw, sizeof(raw), "%s/%s", SHELL_HOME_DIR, input + 2);
+    } else if (input[0] == '/') {
+        strncpy(raw, input, sizeof(raw) - 1U);
+        raw[sizeof(raw) - 1U] = '\0';
+    } else {
+        if (strcmp(shell_cwd, "/") == 0) {
+            snprintf(raw, sizeof(raw), "/%s", input);
+        } else {
+            snprintf(raw, sizeof(raw), "%s/%s", shell_cwd, input);
+        }
+    }
+
+    /* Normalize '.', '..', and duplicate slashes */
+    char *segs[32];
+    int nsegs = 0;
+    char *p = raw;
+    while (*p != '\0') {
+        while (*p == '/') {
+            p++;
+        }
+        if (*p == '\0') {
+            break;
+        }
+        char *start = p;
+        while (*p != '\0' && *p != '/') {
+            p++;
+        }
+        if (*p == '/') {
+            *p = '\0';
+            p++;
+        }
+        if (strcmp(start, ".") == 0) {
+            continue;
+        } else if (strcmp(start, "..") == 0) {
+            if (nsegs > 0) {
+                nsegs--;
+            }
+        } else if (nsegs < 32) {
+            segs[nsegs++] = start;
+        }
+    }
+
+    if (nsegs == 0) {
+        out[0] = '/';
+        out[1] = '\0';
+        return true;
+    }
+
+    size_t pos = 0U;
+    for (int i = 0; i < nsegs; i++) {
+        size_t slen = strlen(segs[i]);
+        if (pos + 1U + slen >= out_size) {
+            return false;
+        }
+        out[pos++] = '/';
+        memcpy(out + pos, segs[i], slen);
+        pos += slen;
+    }
+    out[pos] = '\0';
+    return true;
+}
+
+bool shell_execute_line(const char *line) {
+    char buf[SHELL_MAX_INPUT];
+    char *argv[SHELL_MAX_ARGS];
+    int argc = shell_parse_line(line, buf, sizeof(buf), argv, SHELL_MAX_ARGS);
+    if (argc == 0) {
+        return true;
+    }
+
+    record_history(line);
+
+    if (strcmp(argv[0], "ls") == 0) {
+        return cmd_ls(argc, argv);
+    } else if (strcmp(argv[0], "cd") == 0) {
+        return cmd_cd(argc, argv);
+    } else if (strcmp(argv[0], "print") == 0) {
+        return cmd_print(argc, argv);
+    } else if (strcmp(argv[0], "tree") == 0) {
+        return cmd_tree(argc, argv);
+    } else if (strcmp(argv[0], "proc") == 0) {
+        return cmd_proc(argc, argv);
+    } else if (strcmp(argv[0], "ps") == 0) {
+        return cmd_ps(argc, argv);
+    } else if (strcmp(argv[0], "services") == 0 ||
+               strcmp(argv[0], "service") == 0) {
+        return cmd_services(argc, argv);
+    } else if (strcmp(argv[0], "meminfo") == 0) {
+        return cmd_meminfo(argc, argv);
+    } else if (strcmp(argv[0], "iostat") == 0) {
+        return cmd_iostat(argc, argv);
+    } else if (strcmp(argv[0], "devinfo") == 0) {
+        return cmd_devinfo(argc, argv);
+    } else if (strcmp(argv[0], "top") == 0) {
+        return cmd_top(argc, argv);
+    } else if (strcmp(argv[0], "clear") == 0) {
+        console_clear_left();
+        return true;
+    } else if (strcmp(argv[0], "help") == 0) {
+        console_write("Available commands:\n");
+        console_write("  ls [path]    List directory\n");
+        console_write("  cd [path]    Change directory\n");
+        console_write("  print <text> Print text\n");
+        console_write("  tree [path]  Show directory tree\n");
+        console_write("  proc         Show active processes\n");
+        console_write("  ps / top     Process & resource table\n");
+        console_write("  services     Manage system services\n");
+        console_write("  meminfo      Memory statistics\n");
+        console_write("  iostat       I/O & blackhole stats\n");
+        console_write("  devinfo      Detected devices\n");
+        console_write("  clear        Clear terminal\n");
+        return true;
+    }
+
+    console_set_color(VGA_COLOR_LIGHT_RED, VGA_COLOR_BLACK);
+    console_printf("Unknown command: '%s'\n", argv[0]);
+    console_set_color(VGA_COLOR_LIGHT_GREY, VGA_COLOR_BLACK);
+    return false;
+}
+
+void shell_init(void) {
+    strncpy(shell_cwd, SHELL_DEFAULT_CWD, sizeof(shell_cwd) - 1U);
+    shell_cwd[sizeof(shell_cwd) - 1U] = '\0';
+    input_len = 0U;
+    input_buf[0] = '\0';
+    console_write("CachyOS Interactive Console v0.1\n");
+    console_write("Type 'help' for available commands.\n");
+    print_prompt();
+}
+
+void shell_poll(void) {
+    while (keyboard_has_char()) {
+        char c = keyboard_getchar();
+        if (c == '\n' || c == '\r') {
+            console_write("\n");
+            input_buf[input_len] = '\0';
+            (void)shell_execute_line(input_buf);
+            input_len = 0U;
+            input_buf[0] = '\0';
+            print_prompt();
+        } else if (c == '\b') {
+            if (input_len > 0U) {
+                input_len--;
+                input_buf[input_len] = '\0';
+                console_write("\b");
+            }
+        } else if (c >= ' ' && c <= '~') {
+            if (input_len + 1U < SHELL_MAX_INPUT) {
+                input_buf[input_len++] = c;
+                input_buf[input_len] = '\0';
+                char s[2] = {c, '\0'};
+                console_write(s);
+            }
+        }
+    }
+}
