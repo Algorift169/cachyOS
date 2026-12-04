@@ -1,0 +1,161 @@
+#include "kernel/rootfs.h"
+#include "drivers/timer.h"
+#include "fs/vfs.h"
+#include "kernel/log.h"
+#include "lib/format.h"
+#include "lib/string.h"
+
+static bool ensure_dir(const char *path) {
+    vfs_stat_t st;
+    if (vfs_stat(path, &st)) {
+        return st.type == VFS_TYPE_DIR;
+    }
+    return vfs_mkdir(path);
+}
+
+static bool ensure_file_default(const char *path, const char *default_content,
+                                uint32_t mode) {
+    vfs_stat_t st;
+    if (vfs_stat(path, &st)) {
+        return true; /* Preserve existing persistent file */
+    }
+    int fd = vfs_open(path, VFS_O_WRONLY | VFS_O_CREAT);
+    if (fd < 0) {
+        return false;
+    }
+    if (default_content != NULL && default_content[0] != '\0') {
+        size_t len = strlen(default_content);
+        if (vfs_write(fd, default_content, (uint32_t)len) != (int32_t)len) {
+            vfs_close(fd);
+            return false;
+        }
+    }
+    vfs_close(fd);
+    (void)vfs_chmod(path, mode);
+    return true;
+}
+
+void rootfs_append_log(const char *path, const char *line) {
+    if (path == NULL || line == NULL) {
+        return;
+    }
+    int fd = vfs_open(path, VFS_O_WRONLY | VFS_O_CREAT | VFS_O_APPEND);
+    if (fd < 0) {
+        return;
+    }
+    char buf[256];
+    int n = snprintf(buf, sizeof(buf), "[%u] %s\n",
+                     (uint32_t)timer_get_ticks(), line);
+    if (n > 0) {
+        (void)vfs_write(fd, buf, (uint32_t)n);
+    }
+    vfs_close(fd);
+}
+
+static const char *const REQUIRED_DIRS[] = {
+    "/blackhole",
+    "/boot",
+    "/boot/config",
+    "/boot/logs",
+    "/boot/kernel",
+    "/system",
+    "/system/core",
+    "/system/drivers",
+    "/system/libraries",
+    "/system/services",
+    "/system/services/init",
+    "/system/services/auth",
+    "/system/services/manager",
+    "/system/config",
+    "/system/logs",
+    "/cudo",
+    "/cudo/system",
+    "/cudo/boot",
+    "/cudo/blackhole",
+    "/cudo/config",
+    "/cudo/logs",
+    "/process",
+    "/recovery",
+    "/recovery/default",
+    "/recovery/latest",
+    "/recovery/timesnaps",
+    "/users",
+    "/users/home",
+    "/users/home/Desktop",
+    "/users/home/Recycle",
+    "/users/home/Apps",
+    "/users/home/CMD",
+    "/backtrack",
+};
+
+bool rootfs_init_hierarchy(void) {
+    uint32_t dir_count = (uint32_t)(sizeof(REQUIRED_DIRS) / sizeof(REQUIRED_DIRS[0]));
+    for (uint32_t i = 0; i < dir_count; i++) {
+        if (!ensure_dir(REQUIRED_DIRS[i])) {
+            klog_error("rootfs", "Failed to create directory '%s'",
+                       REQUIRED_DIRS[i]);
+            return false;
+        }
+    }
+
+    /* /boot/config & /boot/logs */
+    if (!ensure_file_default("/boot/config/boot.conf",
+                             "root=hda\nfs=cfs\nmode=persistent\n", 0644U) ||
+        !ensure_file_default("/boot/config/kernel.conf",
+                             "arch=i386\ntimer_hz=100\nsched=rr\n", 0644U) ||
+        !ensure_file_default("/boot/config/bootloader.conf",
+                             "loader=grub2-multiboot2\ntimeout=3\n", 0644U) ||
+        !ensure_file_default("/boot/logs/boot.log", "", 0644U) ||
+        !ensure_file_default("/boot/logs/error.log", "", 0644U) ||
+        !ensure_file_default("/boot/logs/warnings.log", "", 0644U)) {
+        return false;
+    }
+
+    /* /system/core interfaces & /system/config */
+    if (!ensure_file_default("/system/core/cpu.core",
+                             "subsystem=cpu\narch=x86_32\ngdt=active\nidt=active\n", 0644U) ||
+        !ensure_file_default("/system/core/memory.core",
+                             "subsystem=memory\npmm=bitmap\nvmm=paging32\nheap=linked\n", 0644U) ||
+        !ensure_file_default("/system/core/process.core",
+                             "subsystem=process\nmax_procs=32\nstack_size=16384\n", 0644U) ||
+        !ensure_file_default("/system/core/scheduler.core",
+                             "subsystem=scheduler\ndefault_policy=round_robin\n", 0644U) ||
+        !ensure_file_default("/system/core/storage.core",
+                             "subsystem=storage\ndriver=ata_pio\nroot_fs=cfs\n", 0644U) ||
+        !ensure_file_default("/system/config/system.conf",
+                             "hostname=cachyos\npersistence=enabled\n", 0644U) ||
+        !ensure_file_default("/system/logs/system.log", "", 0644U)) {
+        return false;
+    }
+
+    /* Mount virtual /process and /blackhole over their directories */
+    if (!vfs_mount("procfs", "/process", NULL)) {
+        klog_error("rootfs", "Failed to mount /process");
+        return false;
+    }
+    if (!vfs_mount("blackhole", "/blackhole", NULL)) {
+        klog_error("rootfs", "Failed to mount /blackhole");
+        return false;
+    }
+
+    rootfs_append_log("/boot/logs/boot.log",
+                      "Boot sequence: persistent rootfs mounted and verified");
+    rootfs_append_log("/system/logs/system.log",
+                      "System initialization: core subsystems online");
+    (void)vfs_sync("/");
+
+    klog_ok("rootfs", "Verified persistent root hierarchy (%u directories)",
+            dir_count);
+    return true;
+}
+
+bool rootfs_verify_hierarchy(void) {
+    uint32_t dir_count = (uint32_t)(sizeof(REQUIRED_DIRS) / sizeof(REQUIRED_DIRS[0]));
+    vfs_stat_t st;
+    for (uint32_t i = 0; i < dir_count; i++) {
+        if (!vfs_stat(REQUIRED_DIRS[i], &st) || st.type != VFS_TYPE_DIR) {
+            return false;
+        }
+    }
+    return true;
+}

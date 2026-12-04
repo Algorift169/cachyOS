@@ -9,13 +9,18 @@
 #include "drivers/serial.h"
 #include "drivers/timer.h"
 #include "drivers/vga.h"
+#include "fs/blackhole.h"
 #include "fs/cfs.h"
+#include "fs/procfs.h"
 #include "fs/ramfs.h"
 #include "fs/vfs.h"
+#include "kernel/cudo.h"
 #include "kernel/log.h"
 #include "kernel/multiboot2.h"
 #include "kernel/panic.h"
 #include "kernel/process.h"
+#include "kernel/recovery.h"
+#include "kernel/rootfs.h"
 #include "kernel/scheduler.h"
 #include "kernel/syscall.h"
 #include "kernel/tests.h"
@@ -71,21 +76,22 @@ void kernel_main(uint32_t magic, uint32_t mb2_addr) {
     }
     ramfs_register();
     cfs_register();
+    procfs_register();
+    blackhole_register();
 
     blkdev_t *hda = blkdev_find("hda");
-    if (hda != NULL) {
-        if (!vfs_mount("cfs", "/", hda)) {
-            PANIC("Failed to mount CFS root filesystem on hda");
-        }
-        (void)vfs_mkdir("/ram");
-        if (!vfs_mount("ramfs", "/ram", NULL)) {
-            PANIC("Failed to mount ramfs at /ram");
-        }
-    } else {
-        klog_warn("vfs", "No hda disk found; mounting ramfs as /");
-        if (!vfs_mount("ramfs", "/", NULL)) {
-            PANIC("Failed to mount fallback ramfs on /");
-        }
+    if (hda == NULL) {
+        PANIC("No persistent OS storage device (hda) found");
+    }
+    if (!cfs_fsck("hda")) {
+        PANIC("Persistent root filesystem integrity check failed");
+    }
+    if (!vfs_mount("cfs", "/", hda)) {
+        PANIC("Failed to mount CFS root filesystem on hda");
+    }
+    (void)vfs_mkdir("/ram");
+    if (!vfs_mount("ramfs", "/ram", NULL)) {
+        PANIC("Failed to mount ramfs at /ram");
     }
 
     if (!process_init()) {
@@ -94,10 +100,20 @@ void kernel_main(uint32_t magic, uint32_t mb2_addr) {
     if (!scheduler_init(SCHED_POLICY_RR)) {
         PANIC("Scheduler initialization failed");
     }
+    if (!rootfs_init_hierarchy()) {
+        PANIC("Persistent root hierarchy initialization failed");
+    }
+    if (!cudo_init()) {
+        PANIC("CUDO security initialization failed");
+    }
+    if (!recovery_init()) {
+        PANIC("Recovery subsystem initialization failed");
+    }
     syscall_init();
 
     klog_info("test", "Running kernel subsystem verification suite...");
     if (!test_memory_subsystems() || !test_filesystem_and_syscalls() ||
+        !test_persistence_and_security() ||
         !test_scheduler_and_multitasking()) {
         PANIC("Kernel self-test suite failed");
     }

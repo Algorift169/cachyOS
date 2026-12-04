@@ -153,6 +153,8 @@ static vfs_node_t *cfs_make_vfs_node(cfs_fs_state_t *st, const char *name,
     cn->vfs.type = (di->type == CFS_TYPE_DIR) ? VFS_TYPE_DIR : VFS_TYPE_FILE;
     cn->vfs.size = di->size;
     cn->vfs.mode = di->mode;
+    cn->vfs.uid = di->uid;
+    cn->vfs.gid = di->gid;
     cn->vfs.ops = &cfs_ops;
     cn->vfs.priv = cn;
     cn->state = st;
@@ -403,6 +405,8 @@ static vfs_node_t *cfs_create(vfs_node_t *dir, const char *name,
     memset(&di, 0, sizeof(di));
     di.type = (type == VFS_TYPE_DIR) ? CFS_TYPE_DIR : CFS_TYPE_FILE;
     di.mode = (type == VFS_TYPE_DIR) ? 0755U : 0644U;
+    di.uid = (uint16_t)vfs_get_uid();
+    di.gid = (uint16_t)vfs_get_gid();
 
     if (!cfs_write_inode(cdir->state, (uint32_t)ino, &di)) {
         return NULL;
@@ -468,8 +472,34 @@ static bool cfs_stat(vfs_node_t *node, vfs_stat_t *st) {
     st->type = node->type;
     st->size = cn->disk_inode.size;
     st->mode = cn->disk_inode.mode;
+    st->uid = cn->disk_inode.uid;
+    st->gid = cn->disk_inode.gid;
     st->blocks = cn->disk_inode.blocks_used;
     return true;
+}
+
+static bool cfs_chmod(vfs_node_t *node, uint32_t mode) {
+    cfs_node_t *cn = (cfs_node_t *)node->priv;
+    cn->disk_inode.mode = (uint16_t)(mode & 0777U);
+    node->mode = cn->disk_inode.mode;
+    return cfs_write_inode(cn->state, node->inode, &cn->disk_inode);
+}
+
+static bool cfs_chown(vfs_node_t *node, uint32_t uid, uint32_t gid) {
+    cfs_node_t *cn = (cfs_node_t *)node->priv;
+    cn->disk_inode.uid = (uint16_t)uid;
+    cn->disk_inode.gid = (uint16_t)gid;
+    node->uid = uid;
+    node->gid = gid;
+    return cfs_write_inode(cn->state, node->inode, &cn->disk_inode);
+}
+
+static bool cfs_sync(vfs_node_t *node) {
+    cfs_node_t *cn = (cfs_node_t *)node->priv;
+    if (!cfs_write_inode(cn->state, node->inode, &cn->disk_inode)) {
+        return false;
+    }
+    return cfs_sync_superblock(cn->state);
 }
 
 static const vfs_node_ops_t cfs_ops = {
@@ -483,6 +513,9 @@ static const vfs_node_ops_t cfs_ops = {
     .mkdir = cfs_mkdir,
     .unlink = cfs_unlink,
     .stat = cfs_stat,
+    .chmod = cfs_chmod,
+    .chown = cfs_chown,
+    .sync = cfs_sync,
 };
 
 static bool cfs_mount(blkdev_t *dev, vfs_node_t **root_out) {
@@ -571,4 +604,33 @@ static const vfs_fs_t cfs_fs = {
 
 void cfs_register(void) {
     vfs_register_fs(&cfs_fs);
+}
+
+bool cfs_fsck(const char *dev_name) {
+    blkdev_t *dev = blkdev_find(dev_name);
+    if (dev == NULL || dev->block_size != CFS_SECTOR_SIZE) {
+        return false;
+    }
+    uint8_t sec[CFS_SECTOR_SIZE];
+    if (!blkdev_read(dev, 0, 1, sec)) {
+        return false;
+    }
+    cfs_superblock_t sb;
+    memcpy(&sb, sec, sizeof(sb));
+    if (sb.magic != CFS_MAGIC || sb.version != CFS_VERSION) {
+        klog_error("cfs", "fsck: invalid magic/version on '%s'", dev_name);
+        return false;
+    }
+    if (sb.checksum != cfs_compute_sb_checksum(&sb)) {
+        klog_error("cfs", "fsck: superblock checksum mismatch on '%s'", dev_name);
+        return false;
+    }
+    if (sb.free_blocks > sb.total_blocks || sb.free_inodes > sb.total_inodes) {
+        klog_error("cfs", "fsck: inconsistent free counts on '%s'", dev_name);
+        return false;
+    }
+    klog_ok("cfs", "fsck: '%s' clean (%u/%u blocks free, %u/%u inodes free)",
+            dev_name, sb.free_blocks, sb.total_blocks,
+            sb.free_inodes, sb.total_inodes);
+    return true;
 }

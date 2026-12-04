@@ -36,6 +36,8 @@ typedef struct {
     uint32_t type;
     uint32_t size;
     uint32_t mode;
+    uint32_t uid;
+    uint32_t gid;
     uint32_t blocks;
 } vfs_stat_t;
 
@@ -58,6 +60,9 @@ typedef struct {
     bool (*mkdir)(vfs_node_t *dir, const char *name);
     bool (*unlink)(vfs_node_t *dir, const char *name);
     bool (*stat)(vfs_node_t *node, vfs_stat_t *st);
+    bool (*chmod)(vfs_node_t *node, uint32_t mode);
+    bool (*chown)(vfs_node_t *node, uint32_t uid, uint32_t gid);
+    bool (*sync)(vfs_node_t *node);
 } vfs_node_ops_t;
 
 struct vfs_node {
@@ -66,6 +71,8 @@ struct vfs_node {
     uint32_t type;
     uint32_t size;
     uint32_t mode;
+    uint32_t uid;
+    uint32_t gid;
     const vfs_node_ops_t *ops;
     void *fs_data;
     void *priv;
@@ -93,5 +100,13 @@ bool vfs_readdir(const char *path, uint32_t index, vfs_dirent_t *out);
 bool vfs_mkdir(const char *path);
 bool vfs_unlink(const char *path);
 bool vfs_stat(const char *path, vfs_stat_t *st);
+bool vfs_chmod(const char *path, uint32_t mode);
+bool vfs_chown(const char *path, uint32_t uid, uint32_t gid);
+bool vfs_sync(const char *path);
+
+void vfs_set_credentials(uint32_t uid, uint32_t gid);
+uint32_t vfs_get_uid(void);
+uint32_t vfs_get_gid(void);
+bool vfs_check_access(const vfs_node_t *node, uint32_t req_mask);
 
 #endif /* FS_VFS_H */

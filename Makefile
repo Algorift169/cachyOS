@@ -76,11 +76,17 @@ C_SRCS := \
     fs/vfs/vfs.c \
     fs/ramfs/ramfs.c \
     fs/cfs/cfs.c \
+    fs/procfs/procfs.c \
+    fs/blackhole/blackhole.c \
+    kernel/fs/rootfs_init.c \
+    kernel/security/cudo.c \
+    kernel/recovery/recovery.c \
     mm/pmm/pmm.c \
     mm/vmm/vmm.c \
     mm/heap/heap.c \
     tests/memory/mm_test.c \
     tests/filesystem/fs_test.c \
+    tests/filesystem/persist_test.c \
     tests/scheduler/sched_test.c \
     lib/string/string.c \
     lib/format/format.c
@@ -152,6 +158,21 @@ test: $(ISO) $(DISK_IMG)
 		-serial file:$(OS_LOG) -no-reboot >/dev/null 2>&1 || true
 	@cat $(OS_LOG)
 	@grep -q "ALL TESTS PASSED" $(OS_LOG) || (echo "[FAIL] Boot verification failed!" && exit 1)
+
+test-persist: $(ISO)
+	@echo "[TEST-PERSIST] Formatting fresh disk.img and running Boot 1..."
+	@rm -f $(DISK_IMG) $(OS_LOG)
+	@$(MAKE) $(DISK_IMG)
+	@timeout 6 $(QEMU) -cdrom $(ISO) -hda $(DISK_IMG) -display none -m $(QEMU_RAM) \
+		-serial file:$(OS_LOG) -no-reboot >/dev/null 2>&1 || true
+	@grep -q "ALL TESTS PASSED" $(OS_LOG) || (cat $(OS_LOG) && echo "[FAIL] Boot 1 failed!" && exit 1)
+	@echo "[TEST-PERSIST] Rebooting on SAME disk.img (Boot 2)..."
+	@rm -f $(OS_LOG)
+	@timeout 6 $(QEMU) -cdrom $(ISO) -hda $(DISK_IMG) -display none -m $(QEMU_RAM) \
+		-serial file:$(OS_LOG) -no-reboot >/dev/null 2>&1 || true
+	@cat $(OS_LOG)
+	@grep -q "Tests A-D (file, config, logs, recovery) survived reboot" $(OS_LOG) || (echo "[FAIL] Reboot persistence verification failed!" && exit 1)
+	@grep -q "ALL TESTS PASSED" $(OS_LOG) || (echo "[FAIL] Boot 2 failed!" && exit 1)
 
 format:
 	@if command -v clang-format >/dev/null 2>&1; then \

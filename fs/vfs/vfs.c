@@ -206,6 +206,40 @@ static bool split_parent_and_name(const char *path, vfs_node_t **parent_out,
     return (*parent_out != NULL && (*parent_out)->type == VFS_TYPE_DIR);
 }
 
+static uint32_t current_uid = 0U;
+static uint32_t current_gid = 0U;
+
+void vfs_set_credentials(uint32_t uid, uint32_t gid) {
+    current_uid = uid;
+    current_gid = gid;
+}
+
+uint32_t vfs_get_uid(void) {
+    return current_uid;
+}
+
+uint32_t vfs_get_gid(void) {
+    return current_gid;
+}
+
+bool vfs_check_access(const vfs_node_t *node, uint32_t req_mask) {
+    if (node == NULL) {
+        return false;
+    }
+    if (current_uid == 0U) {
+        return true;
+    }
+    uint32_t perms;
+    if (node->uid == current_uid) {
+        perms = (node->mode >> 6) & 0x7U;
+    } else if (node->gid == current_gid) {
+        perms = (node->mode >> 3) & 0x7U;
+    } else {
+        perms = node->mode & 0x7U;
+    }
+    return (perms & req_mask) == req_mask;
+}
+
 int vfs_open(const char *path, uint32_t flags) {
     vfs_node_t *node = vfs_resolve_path(path);
     if (node == NULL && (flags & VFS_O_CREAT) != 0U) {
@@ -214,12 +248,28 @@ int vfs_open(const char *path, uint32_t flags) {
         if (!split_parent_and_name(path, &parent, name)) {
             return -1;
         }
+        if (!vfs_check_access(parent, 2U)) {
+            return -1;
+        }
         if (parent->ops == NULL || parent->ops->create == NULL) {
             return -1;
         }
         node = parent->ops->create(parent, name, VFS_TYPE_FILE);
     }
     if (node == NULL) {
+        return -1;
+    }
+
+    uint32_t req = 0U;
+    uint32_t rw = flags & VFS_O_RDWR;
+    if (rw == VFS_O_RDONLY || rw == VFS_O_RDWR) {
+        req |= 4U;
+    }
+    if (rw == VFS_O_WRONLY || rw == VFS_O_RDWR || (flags & VFS_O_TRUNC) != 0U ||
+        (flags & VFS_O_APPEND) != 0U) {
+        req |= 2U;
+    }
+    if (req != 0U && !vfs_check_access(node, req)) {
         return -1;
     }
 
@@ -333,6 +383,9 @@ bool vfs_mkdir(const char *path) {
     if (!split_parent_and_name(path, &parent, name)) {
         return false;
     }
+    if (!vfs_check_access(parent, 2U)) {
+        return false;
+    }
     if (parent->ops == NULL || parent->ops->mkdir == NULL) {
         return false;
     }
@@ -343,6 +396,9 @@ bool vfs_unlink(const char *path) {
     vfs_node_t *parent = NULL;
     char name[VFS_MAX_NAME];
     if (!split_parent_and_name(path, &parent, name)) {
+        return false;
+    }
+    if (!vfs_check_access(parent, 2U)) {
         return false;
     }
     if (parent->ops == NULL || parent->ops->unlink == NULL) {
@@ -366,6 +422,50 @@ bool vfs_stat(const char *path, vfs_stat_t *st) {
     st->type = node->type;
     st->size = node->size;
     st->mode = node->mode;
+    st->uid = node->uid;
+    st->gid = node->gid;
     st->blocks = (node->size + 4095U) / 4096U;
+    return true;
+}
+
+bool vfs_chmod(const char *path, uint32_t mode) {
+    vfs_node_t *node = vfs_resolve_path(path);
+    if (node == NULL) {
+        return false;
+    }
+    if (current_uid != 0U && node->uid != current_uid) {
+        return false;
+    }
+    node->mode = mode & 0777U;
+    if (node->ops != NULL && node->ops->chmod != NULL) {
+        return node->ops->chmod(node, node->mode);
+    }
+    return true;
+}
+
+bool vfs_chown(const char *path, uint32_t uid, uint32_t gid) {
+    if (current_uid != 0U) {
+        return false;
+    }
+    vfs_node_t *node = vfs_resolve_path(path);
+    if (node == NULL) {
+        return false;
+    }
+    node->uid = uid;
+    node->gid = gid;
+    if (node->ops != NULL && node->ops->chown != NULL) {
+        return node->ops->chown(node, uid, gid);
+    }
+    return true;
+}
+
+bool vfs_sync(const char *path) {
+    vfs_node_t *node = vfs_resolve_path(path != NULL ? path : "/");
+    if (node == NULL) {
+        return false;
+    }
+    if (node->ops != NULL && node->ops->sync != NULL) {
+        return node->ops->sync(node);
+    }
     return true;
 }

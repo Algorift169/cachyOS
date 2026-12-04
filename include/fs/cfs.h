@@ -46,7 +46,8 @@ typedef struct __attribute__((packed)) {
     uint32_t ctime;
     uint32_t mtime;
     uint32_t direct[CFS_DIRECT_BLOCKS];
-    uint32_t reserved;
+    uint16_t uid;
+    uint16_t gid;
 } cfs_disk_inode_t;
 
 /* 64-byte on-disk directory entry */
@@ -69,7 +70,9 @@ static inline uint32_t cfs_compute_sb_checksum(const cfs_superblock_t *sb) {
 }
 
 #ifdef __CACHYOS_KERNEL__
+#include <stdbool.h>
 void cfs_register(void);
+bool cfs_fsck(const char *dev_name);
 #endif
 
 #endif /* FS_CFS_H */
