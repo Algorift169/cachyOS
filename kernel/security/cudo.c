@@ -8,7 +8,7 @@
 
 #define CUDO_USERS_DB  "/cudo/config/users.db"
 #define CUDO_POLICY    "/cudo/config/policy.conf"
-#define CUDO_LOG       "/cudo/logs/cudo.log"
+#define CUDO_LOG       "/system/logs/cudo.log"
 
 static cudo_user_t users[CUDO_MAX_USERS];
 static uint32_t user_count = 0U;

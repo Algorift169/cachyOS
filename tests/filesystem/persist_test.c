@@ -62,7 +62,9 @@ bool test_persistence_and_security(void) {
 
     /* 4. Multi-boot persistence checks (Tests A, B, C, D, E) */
     vfs_stat_t st;
-    bool is_boot2 = vfs_stat("/system/config/.persist_boot_stage", &st);
+    bool is_boot2 = vfs_stat("/system/config/.persist_boot_stage", &st) &&
+                    vfs_stat("/users/home/persist_test.txt", &st) &&
+                    vfs_stat("/system/config/system.conf", &st);
 
     if (!is_boot2) {
         /* Boot 1: write persistent state */

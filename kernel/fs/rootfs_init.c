@@ -8,7 +8,68 @@
 static bool ensure_dir(const char *path) {
     vfs_stat_t st;
     if (vfs_stat(path, &st)) {
-        return st.type == VFS_TYPE_DIR;
+        if (st.type == VFS_TYPE_DIR) {
+            return true;
+        }
+        if (st.type != VFS_TYPE_FILE) {
+            return false;
+        }
+
+        char backup[VFS_MAX_PATH];
+        bool backup_available = false;
+        for (uint32_t suffix = 0U; suffix < 100U; suffix++) {
+            int n = (suffix == 0U)
+                        ? snprintf(backup, sizeof(backup), "%s.legacy", path)
+                        : snprintf(backup, sizeof(backup), "%s.legacy.%u",
+                                   path, suffix);
+            if (n < 0 || (size_t)n >= sizeof(backup)) {
+                return false;
+            }
+            if (!vfs_stat(backup, &st)) {
+                backup_available = true;
+                break;
+            }
+        }
+        if (!backup_available) {
+            return false;
+        }
+
+        int src_fd = vfs_open(path, VFS_O_RDONLY);
+        if (src_fd < 0) {
+            return false;
+        }
+        int dst_fd = vfs_open(backup, VFS_O_WRONLY | VFS_O_CREAT);
+        if (dst_fd < 0) {
+            vfs_close(src_fd);
+            return false;
+        }
+
+        uint8_t buffer[256];
+        uint32_t copied = 0U;
+        bool copy_ok = true;
+        while (copied < st.size) {
+            uint32_t chunk = st.size - copied;
+            if (chunk > sizeof(buffer)) {
+                chunk = sizeof(buffer);
+            }
+            int32_t bytes_read = vfs_read(src_fd, buffer, chunk);
+            if (bytes_read <= 0 ||
+                vfs_write(dst_fd, buffer, (uint32_t)bytes_read) != bytes_read) {
+                copy_ok = false;
+                break;
+            }
+            copied += (uint32_t)bytes_read;
+        }
+        vfs_close(src_fd);
+        vfs_close(dst_fd);
+        if (!copy_ok || copied != st.size) {
+            (void)vfs_unlink(backup);
+            return false;
+        }
+        if (!vfs_unlink(path)) {
+            return false;
+        }
+        return vfs_mkdir(path);
     }
     return vfs_mkdir(path);
 }
@@ -66,7 +127,6 @@ void rootfs_append_log(const char *path, const char *line) {
 }
 
 static const char *const REQUIRED_DIRS[] = {
-    "/blackhole",
     "/boot",
     "/boot/config",
     "/boot/log",
@@ -87,8 +147,6 @@ static const char *const REQUIRED_DIRS[] = {
     "/cudo/boot",
     "/cudo/blackhole",
     "/cudo/config",
-    "/cudo/logs",
-    "/process",
     "/recovery",
     "/recovery/default",
     "/recovery/latest",
