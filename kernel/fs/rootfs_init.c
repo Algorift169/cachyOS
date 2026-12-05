@@ -157,6 +157,16 @@ static const char *const REQUIRED_DIRS[] = {
     "/users/home/Recycle",
     "/users/home/Apps",
     "/users/home/CMD",
+    "/users/Apps",
+    "/users/Apps/ced",
+    "/users/Apps/ced/app",
+    "/users/Apps/ced/app/config",
+    "/users/Apps/ced/app/metadata",
+    "/users/Apps/ced/logs",
+    "/users/Apps/ced/recovery",
+    "/users/Apps/ced/recovery/unsaved",
+    "/users/Apps/ced/recovery/sessions",
+    "/users/Apps/ced/cache",
     "/backtrack",
 };
 
@@ -205,6 +215,17 @@ bool rootfs_init_hierarchy(void) {
         !ensure_file_default("/system/config/system.conf",
                              "hostname=cachyos\npersistence=enabled\n", 0644U) ||
         !ensure_file_default("/system/logs/system.log", "", 0644U)) {
+        return false;
+    }
+
+    if (!ensure_file_default("/users/Apps/ced/app/config/ced.conf",
+                             "tab_width=4\nline_numbers=true\nencoding=utf-8\n", 0644U) ||
+        !ensure_file_default("/users/Apps/ced/app/metadata/app.info",
+                             "NAME=Cachy Editor\nCOMMAND=ced\nVERSION=1.0.0\nCATEGORY=Text Editor\nDESCRIPTION=Native CachyOS terminal text editor\n", 0644U) ||
+        !ensure_file_default("/users/Apps/ced/logs/ced.log", "", 0644U) ||
+        !ensure_file_default("/users/Apps/ced/logs/errors.log", "", 0644U) ||
+        !ensure_file_default("/users/Apps/ced/logs/warnings.log", "", 0644U) ||
+        !ensure_file_default("/users/Apps/ced/logs/kernel.log", "", 0644U)) {
         return false;
     }
 

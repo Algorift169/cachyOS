@@ -27,5 +27,7 @@ void console_render_left(void);
 void console_render_dashboard(void);
 void console_render_all(void);
 void console_update_cursor(uint8_t row, uint8_t col);
+void console_set_editor_active(bool active);
+bool console_editor_active(void);
 
 #endif /* CONSOLE_CONSOLE_H */

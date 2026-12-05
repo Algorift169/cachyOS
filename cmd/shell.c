@@ -146,6 +146,14 @@ bool shell_execute_line(const char *line) {
         return cmd_top(argc, argv);
     } else if (strcmp(argv[0], "scd") == 0) {
         return cmd_scd(argc, argv);
+    } else if (strcmp(argv[0], "mkd") == 0) {
+        return cmd_mkd(argc, argv);
+    } else if (strcmp(argv[0], "mkf") == 0) {
+        return cmd_mkf(argc, argv);
+    } else if (strcmp(argv[0], "rm") == 0) {
+        return cmd_rm(argc, argv);
+    } else if (strcmp(argv[0], "ced") == 0) {
+        return cmd_ced(argc, argv);
     } else if (strcmp(argv[0], "clear") == 0) {
         console_clear_left();
         return true;
@@ -162,6 +170,8 @@ bool shell_execute_line(const char *line) {
         console_write("  iostat       I/O & blackhole stats\n");
         console_write("  devinfo      Detected devices\n");
         console_write("  scd          Scheduling control & demo\n");
+        console_write("  mkd, mkf, rm Native filesystem commands\n");
+        console_write("  ced          Cachy Editor (not yet available)\n");
         console_write("  clear        Clear terminal\n");
         return true;
     }

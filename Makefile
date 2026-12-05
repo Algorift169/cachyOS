@@ -112,6 +112,10 @@ C_SRCS := \
     cmd/commands/scd/simulation.c \
     cmd/commands/scd/live.c \
     cmd/commands/scd/scd.c \
+    cmd/commands/mkd.c \
+    cmd/commands/mkf.c \
+    cmd/commands/rm.c \
+    cmd/commands/ced.c \
     cmd/shell.c \
     mm/pmm/pmm.c \
     mm/vmm/vmm.c \

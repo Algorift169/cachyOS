@@ -11,6 +11,13 @@ static uint8_t vga_row = 0;
 static uint8_t vga_col = 0;
 static uint8_t vga_color = 0x07; /* Light grey on black */
 
+static void vga_enable_hw_cursor(void) {
+    outb(VGA_CRTC_INDEX_PORT, 0x0A);
+    outb(VGA_CRTC_DATA_PORT, 0x0E);
+    outb(VGA_CRTC_INDEX_PORT, 0x0B);
+    outb(VGA_CRTC_DATA_PORT, 0x0F);
+}
+
 static uint16_t vga_make_entry(char c, uint8_t color) {
     return (uint16_t)(uint8_t)c | ((uint16_t)color << 8);
 }
@@ -38,6 +45,7 @@ static void vga_scroll(void) {
 
 void vga_init(void) {
     vga_color = vga_entry_color(VGA_COLOR_LIGHT_GREY, VGA_COLOR_BLACK);
+    vga_enable_hw_cursor();
     vga_clear();
 }
 

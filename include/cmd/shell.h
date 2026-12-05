@@ -33,5 +33,9 @@ bool cmd_iostat(int argc, char *argv[]);
 bool cmd_devinfo(int argc, char *argv[]);
 bool cmd_top(int argc, char *argv[]);
 bool cmd_scd(int argc, char *argv[]);
+bool cmd_mkd(int argc, char *argv[]);
+bool cmd_mkf(int argc, char *argv[]);
+bool cmd_rm(int argc, char *argv[]);
+bool cmd_ced(int argc, char *argv[]);
 
 #endif /* CMD_SHELL_H */

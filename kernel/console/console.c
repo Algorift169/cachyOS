@@ -17,6 +17,10 @@ static uint32_t cur_col = 0U;
 static uint8_t cur_color = 0x07U; /* Light grey on black */
 static bool console_active = false;
 static bool dashboard_visible = true;
+static bool editor_active = false;
+
+void console_set_editor_active(bool active) { editor_active = active; }
+bool console_editor_active(void) { return editor_active; }
 
 static uint8_t console_active_width(void) {
     return dashboard_visible ? CONSOLE_LEFT_COLS : CONSOLE_MAX_COLS;
@@ -176,6 +180,7 @@ void console_printf(const char *fmt, ...) {
 }
 
 void console_render_left(void) {
+    if (editor_active) return;
     uint8_t width = console_active_width();
     uint8_t hdr_color = vga_entry_color(VGA_COLOR_WHITE, VGA_COLOR_BLUE);
     draw_panel_text(0, 0, width, " CACHYOS TERMINAL", hdr_color);
@@ -206,7 +211,7 @@ void console_render_left(void) {
 }
 
 void console_render_dashboard(void) {
-    if (!dashboard_visible) {
+    if (!dashboard_visible || editor_active) {
         return;
     }
     uint32_t flags = cpu_irq_save();
