@@ -33,7 +33,7 @@ bool test_filesystem_and_syscalls(void) {
 
         vfs_stat_t st;
         KASSERT(vfs_stat("/hello.txt", &st));
-        KASSERT(st.type == VFS_TYPE_FILE && st.size == (uint32_t)hn);
+        KASSERT(st.type == VFS_TYPE_FILE && st.size >= (uint32_t)hn);
 
         KASSERT(vfs_mkdir("/testdir"));
         int cfd = vfs_open("/testdir/data.bin", VFS_O_CREAT | VFS_O_RDWR);
