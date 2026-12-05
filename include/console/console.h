@@ -13,7 +13,7 @@
 #define CONSOLE_RIGHT_COLS  25U
 #define CONSOLE_ROWS        25U
 #define CONSOLE_BODY_ROWS   24U
-#define CONSOLE_SCROLLBACK  64U
+#define CONSOLE_SCROLLBACK  256U
 
 void console_init(void);
 void console_clear_left(void);

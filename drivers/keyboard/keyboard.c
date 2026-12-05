@@ -54,7 +54,7 @@ static void keyboard_irq_handler(registers_t *regs) {
     if(sc==0xE0U){extended_prefix=true;return;}
     bool ext=extended_prefix; extended_prefix=false;
     bool released=(sc&0x80U)!=0U; uint8_t code=(uint8_t)(sc&0x7FU);
-    if(!ext && (code==0x1DU)){ctrl_pressed=!released;return;}
+    if(code==0x1DU){ctrl_pressed=!released;return;}
     if(!ext && (code==0x38U)){alt_pressed=!released;return;}
     if(!ext && (code==0x2AU || code==0x36U)){shift_pressed=!released;return;}
     if(released)return;

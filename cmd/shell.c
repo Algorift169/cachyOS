@@ -196,9 +196,9 @@ void shell_poll(void) {
     keyboard_event_t ev;
     while (keyboard_get_event(&ev)) {
         if (ev.pressed && ev.ctrl && ev.key == KEY_UP) {
-            console_scroll(1);
+            console_scroll(3);
         } else if (ev.pressed && ev.ctrl && ev.key == KEY_DOWN) {
-            console_scroll(-1);
+            console_scroll(-3);
         }
     }
     while (keyboard_has_char()) {

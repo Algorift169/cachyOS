@@ -20,6 +20,10 @@ static bool make_one(const char *arg, bool parents, bool verbose) {
     if (!shell_resolve_path(arg, path, sizeof(path)) || strcmp(path, "/") == 0) {
         console_printf("[ERROR] Invalid directory path: %s\n", arg); return false;
     }
+    if (strncmp(path, "/blackhole/", 11U) == 0) {
+        if (verbose) console_printf("[OK] Digested into /blackhole: %s\n", arg);
+        return true;
+    }
     vfs_stat_t st;
     if (vfs_stat(path, &st)) {
         if (parents && st.type == VFS_TYPE_DIR) return true;

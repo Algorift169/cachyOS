@@ -259,6 +259,7 @@ bool rootfs_verify_hierarchy(void) {
     vfs_stat_t st;
     for (uint32_t i = 0; i < dir_count; i++) {
         if (!vfs_stat(REQUIRED_DIRS[i], &st) || st.type != VFS_TYPE_DIR) {
+            klog_error("rootfs", "Missing dir: %s", REQUIRED_DIRS[i]);
             return false;
         }
     }
