@@ -31,7 +31,7 @@ static void record_history(const char *line) {
 
 static void print_prompt(void) {
     console_set_color(VGA_COLOR_LIGHT_GREEN, VGA_COLOR_BLACK);
-    console_printf("  cachyOS (%s)\n > ", shell_cwd);
+    console_printf("@cachyOS (%s)\n=> ", shell_cwd);
     console_set_color(VGA_COLOR_WHITE, VGA_COLOR_BLACK);
 }
 

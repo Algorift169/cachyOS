@@ -62,6 +62,17 @@ C_SRCS := \
     kernel/scheduler/visualizer/process_table.c \
     kernel/scheduler/visualizer/gantt_chart.c \
     kernel/scheduler/visualizer/scheduler_stats.c \
+    kernel/syscall/sys_exit.c \
+    kernel/syscall/sys_write.c \
+    kernel/syscall/sys_read.c \
+    kernel/syscall/sys_open.c \
+    kernel/syscall/sys_close.c \
+    kernel/syscall/sys_seek.c \
+    kernel/syscall/sys_stat.c \
+    kernel/syscall/sys_getpid.c \
+    kernel/syscall/sys_gettime.c \
+    kernel/syscall/sys_mkdir.c \
+    kernel/syscall/sys_unlink.c \
     kernel/syscall/syscall.c \
     arch/x86/cpu/gdt.c \
     arch/x86/interrupts/idt.c \
