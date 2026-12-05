@@ -20,6 +20,7 @@ bool shell_resolve_path(const char *input, char *out, size_t out_size);
 
 int shell_parse_line(const char *line, char *buf, size_t buf_size,
                      char *argv[], int max_args);
+bool shell_arg_was_quoted(int index);
 
 bool cmd_ls(int argc, char *argv[]);
 bool cmd_cd(int argc, char *argv[]);

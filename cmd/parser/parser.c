@@ -1,6 +1,15 @@
 #include "cmd/shell.h"
 #include "lib/string.h"
 
+static bool arg_quoted[SHELL_MAX_ARGS];
+
+bool shell_arg_was_quoted(int index) {
+    if (index < 0 || index >= SHELL_MAX_ARGS) {
+        return false;
+    }
+    return arg_quoted[index];
+}
+
 int shell_parse_line(const char *line, char *buf, size_t buf_size,
                      char *argv[], int max_args) {
     if (line == NULL || buf == NULL || argv == NULL || max_args <= 0 ||
@@ -29,6 +38,9 @@ int shell_parse_line(const char *line, char *buf, size_t buf_size,
         if (*p == '"') {
             in_quotes = true;
             p++;
+        }
+        if (argc - 1 < SHELL_MAX_ARGS) {
+            arg_quoted[argc - 1] = in_quotes;
         }
 
         while (*p != '\0') {

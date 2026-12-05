@@ -156,6 +156,7 @@ static const char *const REQUIRED_DIRS[] = {
     "/users/home/Desktop",
     "/users/home/Recycle",
     "/users/home/Apps",
+    "/users/home/Apps/ced",
     "/users/home/CMD",
     "/users/Apps",
     "/users/Apps/ced",
@@ -225,7 +226,9 @@ bool rootfs_init_hierarchy(void) {
         !ensure_file_default("/users/Apps/ced/logs/ced.log", "", 0644U) ||
         !ensure_file_default("/users/Apps/ced/logs/errors.log", "", 0644U) ||
         !ensure_file_default("/users/Apps/ced/logs/warnings.log", "", 0644U) ||
-        !ensure_file_default("/users/Apps/ced/logs/kernel.log", "", 0644U)) {
+        !ensure_file_default("/users/Apps/ced/logs/kernel.log", "", 0644U) ||
+        !ensure_file_default("/users/home/Apps/ced/app.log", "", 0644U) ||
+        !ensure_file_default("/users/home/Apps/ced/os.msg", "", 0644U)) {
         return false;
     }
 
