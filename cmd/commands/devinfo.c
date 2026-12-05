@@ -4,6 +4,12 @@
 #include "kernel/service.h"
 
 bool cmd_devinfo(int argc, char *argv[]) {
+    for (int i = 1; i < argc; i++) {
+        if (shell_opt_has(argv[i], "help")) {
+            console_write("devinfo - show block devices\nUsage: devinfo [--help]\nOptions:\n  --help  Show this help\n");
+            return true;
+        }
+    }
     (void)argc;
     (void)argv;
 

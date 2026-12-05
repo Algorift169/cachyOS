@@ -4,6 +4,12 @@
 #include "kernel/service.h"
 
 bool cmd_iostat(int argc, char *argv[]) {
+    for (int i = 1; i < argc; i++) {
+        if (shell_opt_has(argv[i], "help")) {
+            console_write("iostat - show disk I/O statistics\nUsage: iostat [--help]\nOptions:\n  --help  Show this help\n");
+            return true;
+        }
+    }
     (void)argc;
     (void)argv;
 

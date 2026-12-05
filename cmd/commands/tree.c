@@ -39,8 +39,20 @@ static void tree_walk(const char *path, uint32_t depth, uint32_t *printed) {
 }
 
 bool cmd_tree(int argc, char *argv[]) {
+    const char *target = NULL;
+    for (int i = 1; i < argc; i++) {
+        if (shell_is_opt(argv[i])) {
+            if (shell_opt_has(argv[i], "help")) {
+                console_write("tree - show directory tree\nUsage: tree [options] [dir]\nOptions:\n  --help  Show this help\n");
+                return true;
+            }
+        } else if (!target) {
+            target = argv[i];
+        }
+    }
+    if (!target) target = ".";
+
     char path[SHELL_MAX_PATH];
-    const char *target = (argc > 1) ? argv[1] : ".";
     if (!shell_resolve_path(target, path, sizeof(path))) {
         console_printf("tree: invalid path\n");
         return false;

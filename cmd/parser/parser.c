@@ -4,10 +4,36 @@
 static bool arg_quoted[SHELL_MAX_ARGS];
 
 bool shell_arg_was_quoted(int index) {
-    if (index < 0 || index >= SHELL_MAX_ARGS) {
+    if (index < 0 || index >= (int)SHELL_MAX_ARGS) {
         return false;
     }
     return arg_quoted[index];
+}
+
+bool shell_is_opt(const char *arg) {
+    return arg != NULL && arg[0] == '-' && arg[1] == '-' && arg[2] != '\0';
+}
+
+bool shell_opt_has(const char *arg, const char *opt) {
+    if (!shell_is_opt(arg) || opt == NULL || opt[0] == '\0') {
+        return false;
+    }
+    size_t opt_len = strlen(opt);
+    const char *p = arg + 2;
+    while (*p != '\0') {
+        const char *seg = p;
+        while (*p != '\0' && *p != '-') {
+            p++;
+        }
+        size_t seg_len = (size_t)(p - seg);
+        if (seg_len == opt_len && strncmp(seg, opt, opt_len) == 0) {
+            return true;
+        }
+        if (*p == '-') {
+            p++;
+        }
+    }
+    return false;
 }
 
 int shell_parse_line(const char *line, char *buf, size_t buf_size,
@@ -39,7 +65,7 @@ int shell_parse_line(const char *line, char *buf, size_t buf_size,
             in_quotes = true;
             p++;
         }
-        if (argc - 1 < SHELL_MAX_ARGS) {
+        if (argc - 1 < (int)SHELL_MAX_ARGS) {
             arg_quoted[argc - 1] = in_quotes;
         }
 

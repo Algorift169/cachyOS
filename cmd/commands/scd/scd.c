@@ -1,4 +1,5 @@
 #include "cmd/commands/scd/scd.h"
+#include "cmd/shell.h"
 #include "console/console.h"
 #include "kernel/scheduler.h"
 #include "lib/string.h"
@@ -19,6 +20,12 @@ static void print_scd_help(void) {
 }
 
 bool cmd_scd(int argc, char *argv[]) {
+    for (int i = 1; i < argc; i++) {
+        if (shell_opt_has(argv[i], "help")) {
+            console_write("scd - scheduler simulator and live monitor\nUsage: scd <subcommand> [--help]\nOptions:\n  --help  Show this help\n");
+            return true;
+        }
+    }
     if (argc == 2 && strcmp(argv[1], "hide") == 0) {
         console_set_dashboard_visible(false);
         console_write("Scheduler panel hidden; terminal expanded to full width.\n");

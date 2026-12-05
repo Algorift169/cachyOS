@@ -3,13 +3,24 @@
 #include "fs/vfs.h"
 
 bool cmd_print(int argc, char *argv[]) {
-    if (argc == 2 && !shell_arg_was_quoted(1)) {
+    bool no_nl = false;
+    int first_arg = 1;
+    while (first_arg < argc && !shell_arg_was_quoted(first_arg) && shell_is_opt(argv[first_arg])) {
+        if (shell_opt_has(argv[first_arg], "help")) {
+            console_write("print - print file contents or quoted text\nUsage: print [options] <file | \"text\">\nOptions:\n  --nonl  Omit trailing newline\n  --help  Show this help\n");
+            return true;
+        }
+        if (shell_opt_has(argv[first_arg], "nonl")) no_nl = true;
+        first_arg++;
+    }
+
+    if (first_arg < argc && first_arg + 1 == argc && !shell_arg_was_quoted(first_arg)) {
         char path[SHELL_MAX_PATH];
         vfs_stat_t st;
-        if (!shell_resolve_path(argv[1], path, sizeof(path)) ||
+        if (!shell_resolve_path(argv[first_arg], path, sizeof(path)) ||
             !vfs_stat(path, &st) || st.type != VFS_TYPE_FILE) {
             console_write("print: file not found: ");
-            console_write(argv[1]);
+            console_write(argv[first_arg]);
             console_write("\n");
             return false;
         }
@@ -25,16 +36,16 @@ bool cmd_print(int argc, char *argv[]) {
             console_write(buf);
         }
         vfs_close(fd);
-        console_write("\n");
+        if (!no_nl) console_write("\n");
         return true;
     }
 
-    for (int i = 1; i < argc; i++) {
-        if (i > 1) {
+    for (int i = first_arg; i < argc; i++) {
+        if (i > first_arg) {
             console_write(" ");
         }
         console_write(argv[i]);
     }
-    console_write("\n");
+    if (!no_nl) console_write("\n");
     return true;
 }

@@ -146,6 +146,7 @@ static const char *const REQUIRED_DIRS[] = {
     "/cudo/system",
     "/cudo/boot",
     "/cudo/blackhole",
+    "/blackhole",
     "/cudo/config",
     "/recovery",
     "/recovery/default",

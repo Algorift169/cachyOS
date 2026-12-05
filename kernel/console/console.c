@@ -13,6 +13,7 @@ static uint8_t left_colors[CONSOLE_SCROLLBACK];
 static uint8_t left_cell_colors[CONSOLE_SCROLLBACK][CONSOLE_MAX_COLS];
 static bool left_wrapped[CONSOLE_SCROLLBACK];
 static uint32_t total_lines = 1U;
+static uint32_t scroll_offset = 0U;
 static uint32_t cur_col = 0U;
 static uint8_t cur_color = 0x07U; /* Light grey on black */
 static bool console_active = false;
@@ -68,6 +69,7 @@ void console_clear_left(void) {
         left_wrapped[i] = false;
     }
     total_lines = 1U;
+    scroll_offset = 0U;
     cur_col = 0U;
     if (console_active) {
         console_render_left();
@@ -185,9 +187,13 @@ void console_render_left(void) {
     uint8_t hdr_color = vga_entry_color(VGA_COLOR_WHITE, VGA_COLOR_BLUE);
     draw_panel_text(0, 0, width, " CACHYOS TERMINAL", hdr_color);
 
-    uint32_t start = (total_lines > CONSOLE_BODY_ROWS)
-                         ? (total_lines - CONSOLE_BODY_ROWS)
-                         : 0U;
+    uint32_t max_scroll = (total_lines > CONSOLE_BODY_ROWS)
+                              ? (total_lines - CONSOLE_BODY_ROWS)
+                              : 0U;
+    if (scroll_offset > max_scroll) {
+        scroll_offset = max_scroll;
+    }
+    uint32_t start = max_scroll - scroll_offset;
     for (uint8_t r = 0; r < CONSOLE_BODY_ROWS; r++) {
         uint32_t line_idx = start + r;
         if (line_idx < total_lines) {
@@ -210,11 +216,28 @@ void console_render_left(void) {
     console_update_cursor(c_row, c_col);
 }
 
+void console_scroll(int32_t delta) {
+    uint32_t flags = cpu_irq_save();
+    uint32_t max_scroll = (total_lines > CONSOLE_BODY_ROWS)
+                              ? (total_lines - CONSOLE_BODY_ROWS)
+                              : 0U;
+    if (delta > 0) {
+        uint32_t d = (uint32_t)delta;
+        scroll_offset = (scroll_offset + d > max_scroll) ? max_scroll : (scroll_offset + d);
+    } else if (delta < 0) {
+        uint32_t d = (uint32_t)(-delta);
+        scroll_offset = (d >= scroll_offset) ? 0U : (scroll_offset - d);
+    }
+    console_render_left();
+    cpu_irq_restore(flags);
+}
+
 void console_render_dashboard(void) {
     if (!dashboard_visible || editor_active) {
         return;
     }
     uint32_t flags = cpu_irq_save();
+    scroll_offset = 0U;
     uint8_t hdr_color = vga_entry_color(VGA_COLOR_WHITE, VGA_COLOR_BLUE);
     uint8_t lbl_color = vga_entry_color(VGA_COLOR_LIGHT_CYAN, VGA_COLOR_BLACK);
     uint8_t txt_color = vga_entry_color(VGA_COLOR_LIGHT_GREY, VGA_COLOR_BLACK);

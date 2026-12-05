@@ -16,8 +16,14 @@ static void print_mkf_help(void) {
 
 static bool create_file(const char *arg, bool parents, bool force, bool verbose) {
     char path[SHELL_MAX_PATH]; vfs_stat_t st;
-    if (!shell_resolve_path(arg,path,sizeof(path)) || strcmp(path,"/")==0 || strncmp(path,"/blackhole",10U)==0) {
-        console_printf("[ERROR] Invalid or non-persistent file path: %s\n",arg); return false;
+    if (!shell_resolve_path(arg,path,sizeof(path)) || strcmp(path,"/")==0) {
+        console_printf("[ERROR] Invalid file path: %s\n",arg); return false;
+    }
+    if (strncmp(path,"/blackhole/",11U)==0) {
+        int fd = vfs_open(path, VFS_O_WRONLY | VFS_O_CREAT);
+        if (fd >= 0) vfs_close(fd);
+        if (verbose) console_printf("[OK] Digested into /blackhole: %s\n", arg);
+        return true;
     }
     if (vfs_stat(path,&st)) {
         if (st.type==VFS_TYPE_FILE && force) return true;

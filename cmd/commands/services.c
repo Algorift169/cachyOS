@@ -5,6 +5,12 @@
 #include "lib/string.h"
 
 bool cmd_services(int argc, char *argv[]) {
+    for (int i = 1; i < argc; i++) {
+        if (shell_opt_has(argv[i], "help")) {
+            console_write("services - list system services\nUsage: services [--help]\nOptions:\n  --help  Show this help\n");
+            return true;
+        }
+    }
     if (argc <= 1 || strcmp(argv[1], "list") == 0 ||
         strcmp(argv[1], "status") == 0) {
         service_t *svcs[SERVICE_MAX_COUNT];

@@ -7,8 +7,23 @@
 extern char shell_cwd[SHELL_MAX_PATH];
 
 bool cmd_cd(int argc, char *argv[]) {
+    bool go_home = false, show_pwd = false;
+    const char *target = NULL;
+    for (int i = 1; i < argc; i++) {
+        if (shell_is_opt(argv[i])) {
+            if (shell_opt_has(argv[i], "help")) {
+                console_write("cd - change directory\nUsage: cd [options] [dir]\nOptions:\n  --home  Go to home directory\n  --pwd   Print directory after changing\n  --help  Show this help\n");
+                return true;
+            }
+            if (shell_opt_has(argv[i], "home")) go_home = true;
+            if (shell_opt_has(argv[i], "pwd")) show_pwd = true;
+        } else if (!target) {
+            target = argv[i];
+        }
+    }
+
     char path[SHELL_MAX_PATH];
-    const char *target = (argc > 1) ? argv[1] : SHELL_HOME_DIR;
+    if (go_home || !target) target = SHELL_HOME_DIR;
 
     if (!shell_resolve_path(target, path, sizeof(path))) {
         console_printf("cd: invalid path '%s'\n", target);
@@ -27,5 +42,6 @@ bool cmd_cd(int argc, char *argv[]) {
 
     strncpy(shell_cwd, path, SHELL_MAX_PATH - 1U);
     shell_cwd[SHELL_MAX_PATH - 1U] = '\0';
+    if (show_pwd) console_printf("%s\n", shell_cwd);
     return true;
 }

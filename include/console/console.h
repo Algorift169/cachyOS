@@ -24,6 +24,7 @@ void console_putc(char c);
 void console_write(const char *str);
 void console_printf(const char *fmt, ...);
 void console_render_left(void);
+void console_scroll(int32_t delta);
 void console_render_dashboard(void);
 void console_render_all(void);
 void console_update_cursor(uint8_t row, uint8_t col);

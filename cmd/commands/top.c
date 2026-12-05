@@ -5,6 +5,12 @@
 #include "mm/pmm.h"
 
 bool cmd_top(int argc, char *argv[]) {
+    for (int i = 1; i < argc; i++) {
+        if (shell_opt_has(argv[i], "help")) {
+            console_write("top - live process monitor\nUsage: top [--help]\nOptions:\n  --help  Show this help\n");
+            return true;
+        }
+    }
     (void)argc;
     (void)argv;
 
