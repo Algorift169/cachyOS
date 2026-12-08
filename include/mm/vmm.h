@@ -5,20 +5,20 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define VMM_PRESENT      0x001U
-#define VMM_WRITABLE     0x002U
-#define VMM_USER         0x004U
-#define VMM_WRITETHROUGH 0x008U
-#define VMM_NOCACHE      0x010U
+#define VMM_PRESENT      0x001ULL
+#define VMM_WRITABLE     0x002ULL
+#define VMM_USER         0x004ULL
+#define VMM_WRITETHROUGH 0x008ULL
+#define VMM_NOCACHE      0x010ULL
 
-#define VMM_ENTRIES_PER_TABLE 1024U
-#define VMM_ADDR_MASK         0xFFFFF000U
+#define VMM_ENTRIES_PER_TABLE 512U
+#define VMM_ADDR_MASK         0x000FFFFFFFFFF000ULL
 
 bool vmm_init(void);
-bool vmm_map_page(uint32_t virt, uint32_t phys, uint32_t flags);
-void vmm_unmap_page(uint32_t virt);
-uint32_t vmm_get_physical_address(uint32_t virt);
+bool vmm_map_page(uint64_t virt, uint64_t phys, uint64_t flags);
+void vmm_unmap_page(uint64_t virt);
+uint64_t vmm_get_physical_address(uint64_t virt);
 void vmm_handle_page_fault(registers_t *regs);
-uint32_t vmm_get_kernel_pd_phys(void);
+uint64_t vmm_get_kernel_pd_phys(void);
 
 #endif /* MM_VMM_H */

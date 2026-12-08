@@ -34,10 +34,10 @@ bool process_init(void) {
     kproc->has_started = true;
     kproc->first_start_tick = timer_get_ticks();
 
-    uint32_t esp_val = 0U;
-    __asm__ volatile("mov %%esp, %0" : "=r"(esp_val));
-    kproc->kernel_stack_top = esp_val;
-    tss_set_kernel_stack(esp_val);
+    uint64_t rsp_val = 0ULL;
+    __asm__ volatile("mov %%rsp, %0" : "=r"(rsp_val));
+    kproc->kernel_stack_top = rsp_val;
+    tss_set_kernel_stack(rsp_val);
 
     current_proc = kproc;
     klog_ok("proc", "Process manager initialized (PID=%u '%s', Ring 0)",

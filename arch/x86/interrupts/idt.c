@@ -6,7 +6,7 @@
 static idt_entry_t idt_entries[IDT_NUM_ENTRIES];
 static idt_ptr_t   idt_ptr;
 
-extern void idt_flush(uint32_t idt_ptr_addr);
+extern void idt_flush(uint64_t idt_ptr_addr);
 
 /* Exception stubs 0..31 */
 extern void isr0(void);
@@ -60,19 +60,21 @@ extern void irq13(void);
 extern void irq14(void);
 extern void irq15(void);
 
-void idt_set_gate(uint8_t num, uint32_t base, uint16_t sel, uint8_t flags) {
-    idt_entries[num].base_low = (uint16_t)(base & 0xFFFFU);
-    idt_entries[num].base_high = (uint16_t)((base >> 16) & 0xFFFFU);
+void idt_set_gate(uint8_t num, uint64_t base, uint16_t sel, uint8_t flags) {
+    idt_entries[num].base_low = (uint16_t)(base & 0xFFFFULL);
+    idt_entries[num].base_mid = (uint16_t)((base >> 16) & 0xFFFFULL);
+    idt_entries[num].base_high = (uint32_t)((base >> 32) & 0xFFFFFFFFULL);
     idt_entries[num].sel = sel;
-    idt_entries[num].always0 = 0;
+    idt_entries[num].ist = 0;
     idt_entries[num].flags = flags;
+    idt_entries[num].reserved0 = 0;
 }
 
 void idt_init(void) {
     memset(idt_entries, 0, sizeof(idt_entries));
 
-    idt_ptr.limit = (uint16_t)(sizeof(idt_entry_t) * IDT_NUM_ENTRIES - 1);
-    idt_ptr.base = (uint32_t)&idt_entries[0];
+    idt_ptr.limit = (uint16_t)(sizeof(idt_entry_t) * IDT_NUM_ENTRIES - 1U);
+    idt_ptr.base = (uint64_t)(uintptr_t)&idt_entries[0];
 
     void (*const isr_stubs[32])(void) = {
         isr0,  isr1,  isr2,  isr3,  isr4,  isr5,  isr6,  isr7,
@@ -82,7 +84,7 @@ void idt_init(void) {
     };
 
     for (uint8_t i = 0; i < 32; i++) {
-        idt_set_gate(i, (uint32_t)isr_stubs[i], GDT_KERNEL_CODE_SEL,
+        idt_set_gate(i, (uint64_t)(uintptr_t)isr_stubs[i], GDT_KERNEL_CODE_SEL,
                      IDT_KERNEL_INT_GATE);
     }
 
@@ -92,11 +94,11 @@ void idt_init(void) {
     };
 
     for (uint8_t i = 0; i < 16; i++) {
-        idt_set_gate((uint8_t)(32 + i), (uint32_t)irq_stubs[i],
+        idt_set_gate((uint8_t)(32 + i), (uint64_t)(uintptr_t)irq_stubs[i],
                      GDT_KERNEL_CODE_SEL, IDT_KERNEL_INT_GATE);
     }
 
-    idt_flush((uint32_t)&idt_ptr);
+    idt_flush((uint64_t)(uintptr_t)&idt_ptr);
     klog_ok("idt", "IDT initialized (%u gates, exceptions + IRQs)",
             IDT_NUM_ENTRIES);
 }

@@ -9,23 +9,23 @@ MKFS_CFS  := $(BUILD_DIR)/mkfs_cfs
 OS_LOG    := os.log
 QEMU_RAM  := 4G
 
-# Toolchain detection (prefer i686-elf cross-compiler if available)
-ifneq ($(shell which i686-elf-gcc 2>/dev/null),)
-    CC      := i686-elf-gcc
-    LD      := i686-elf-ld
+# Toolchain detection (prefer x86_64-elf cross-compiler if available)
+ifneq ($(shell which x86_64-elf-gcc 2>/dev/null),)
+    CC      := x86_64-elf-gcc
+    LD      := x86_64-elf-ld
     HOST_CC := gcc
-    TARGET_CFLAGS :=
+    TARGET_CFLAGS := -mno-red-zone -mno-sse -mno-sse2 -mno-mmx
     TARGET_LDFLAGS :=
 else
     CC      := gcc
     LD      := ld
     HOST_CC := gcc
-    TARGET_CFLAGS := -m32
-    TARGET_LDFLAGS := -m elf_i386
+    TARGET_CFLAGS := -m64 -mno-red-zone -mno-sse -mno-sse2 -mno-mmx
+    TARGET_LDFLAGS := -m elf_x86_64
 endif
 
 AS   := nasm
-QEMU := qemu-system-i386
+QEMU := qemu-system-x86_64
 
 CFLAGS := $(TARGET_CFLAGS) -std=c11 -ffreestanding -fno-stack-protector \
           -fno-pic -fno-pie -nostdlib -O2 -g \
@@ -33,7 +33,7 @@ CFLAGS := $(TARGET_CFLAGS) -std=c11 -ffreestanding -fno-stack-protector \
           -Werror=implicit-function-declaration -Werror=return-type \
           -Iinclude -I.
 
-ASFLAGS := -f elf32 -g -F dwarf
+ASFLAGS := -f elf64 -g -F dwarf
 LDFLAGS := $(TARGET_LDFLAGS) -T linker.ld -nostdlib
 
 # Kernel sources

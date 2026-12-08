@@ -1,36 +1,35 @@
-; 32-bit x86 ISR & IRQ assembly stubs
-bits 32
+; 64-bit x86_64 ISR & IRQ assembly stubs
+bits 64
 
 section .text
 global idt_flush
 extern isr_dispatch
 
-; void idt_flush(uint32_t idt_ptr_addr)
+; void idt_flush(uint64_t idt_ptr_addr)
 idt_flush:
-    mov eax, [esp + 4]
-    lidt [eax]
+    lidt [rdi]
     ret
 
 %macro ISR_NOERRCODE 1
 global isr%1
 isr%1:
-    push dword 0
-    push dword %1
+    push qword 0
+    push qword %1
     jmp isr_common_stub
 %endmacro
 
 %macro ISR_ERRCODE 1
 global isr%1
 isr%1:
-    push dword %1
+    push qword %1
     jmp isr_common_stub
 %endmacro
 
 %macro IRQ 2
 global irq%1
 irq%1:
-    push dword 0
-    push dword %2
+    push qword 0
+    push qword %2
     jmp isr_common_stub
 %endmacro
 
@@ -64,11 +63,11 @@ ISR_NOERRCODE 25
 ISR_NOERRCODE 26
 ISR_NOERRCODE 27
 ISR_NOERRCODE 28
-ISR_NOERRCODE 29
-ISR_NOERRCODE 30
+ISR_ERRCODE   29
+ISR_ERRCODE   30
 ISR_NOERRCODE 31
 
-; Hardware IRQs (0 - 15 -> IDT vectors 32 - 47)
+; Hardware IRQs (PIC 0-15 -> IDT 32-47)
 IRQ 0,  32
 IRQ 1,  33
 IRQ 2,  34
@@ -87,28 +86,40 @@ IRQ 14, 46
 IRQ 15, 47
 
 isr_common_stub:
-    pusha
+    push rax
+    push rcx
+    push rdx
+    push rbx
+    push rbp
+    push rsi
+    push rdi
+    push r8
+    push r9
+    push r10
+    push r11
+    push r12
+    push r13
+    push r14
+    push r15
 
-    xor eax, eax
-    mov ax, ds
-    push eax
-
-    mov ax, 0x10
-    mov ds, ax
-    mov es, ax
-    mov fs, ax
-    mov gs, ax
-
-    push esp            ; registers_t *regs
+    mov rdi, rsp
     call isr_dispatch
-    add esp, 4
 
-    pop eax
-    mov ds, ax
-    mov es, ax
-    mov fs, ax
-    mov gs, ax
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop r11
+    pop r10
+    pop r9
+    pop r8
+    pop rdi
+    pop rsi
+    pop rbp
+    pop rbx
+    pop rdx
+    pop rcx
+    pop rax
 
-    popa
-    add esp, 8          ; pop int_no and err_code
-    iret
+    add rsp, 16
+    iretq

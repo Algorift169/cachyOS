@@ -1,36 +1,48 @@
-; int 0x80 System Call Entry Stub (32-bit x86)
-bits 32
+; int 0x80 System Call Entry Stub (64-bit x86_64)
+bits 64
 
 section .text
 global isr_syscall
 extern syscall_dispatch
 
 isr_syscall:
-    push dword 0        ; dummy err_code
-    push dword 0x80     ; int_no
+    push qword 0        ; dummy err_code
+    push qword 0x80     ; int_no
 
-    pusha
+    push rax
+    push rcx
+    push rdx
+    push rbx
+    push rbp
+    push rsi
+    push rdi
+    push r8
+    push r9
+    push r10
+    push r11
+    push r12
+    push r13
+    push r14
+    push r15
 
-    xor eax, eax
-    mov ax, ds
-    push eax
-
-    mov ax, 0x10
-    mov ds, ax
-    mov es, ax
-    mov fs, ax
-    mov gs, ax
-
-    push esp            ; registers_t *regs
+    mov rdi, rsp        ; registers_t *regs
     call syscall_dispatch
-    add esp, 4
 
-    pop eax
-    mov ds, ax
-    mov es, ax
-    mov fs, ax
-    mov gs, ax
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop r11
+    pop r10
+    pop r9
+    pop r8
+    pop rdi
+    pop rsi
+    pop rbp
+    pop rbx
+    pop rdx
+    pop rcx
+    pop rax
 
-    popa
-    add esp, 8
-    iret
+    add rsp, 16
+    iretq

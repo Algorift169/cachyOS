@@ -5,7 +5,7 @@
 #include <stdint.h>
 
 #define PIT_BASE_FREQ_HZ 1193182U
-#define TIMER_DEFAULT_HZ 100U
+#define TIMER_DEFAULT_HZ 1000U //timer frequency in Hz (ticks per second)
 
 typedef void (*timer_callback_t)(uint64_t ticks);
 

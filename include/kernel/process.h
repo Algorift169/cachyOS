@@ -34,11 +34,11 @@ typedef struct pcb {
     proc_state_t state;
     cpu_context_t context;
     uint8_t *kernel_stack_base;
-    uint32_t kernel_stack_top;
+    uint64_t kernel_stack_top;
     uint32_t kernel_stack_size;
     proc_entry_t entry_point;
     void *arg;
-    uint32_t page_dir_phys;
+    uint64_t page_dir_phys;
     uint8_t privilege_ring;
 
     /* Scheduling metadata (lower numeric priority = higher priority) */

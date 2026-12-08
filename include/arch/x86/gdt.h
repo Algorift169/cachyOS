@@ -11,7 +11,7 @@
 #define GDT_USER_DATA_SEL   0x20
 #define GDT_TSS_SEL         0x28
 
-/* 8-byte GDT entry (SDM Vol. 3A, Section 3.4.5) */
+/* 8-byte GDT entry */
 typedef struct __attribute__((packed)) {
     uint16_t limit_low;
     uint16_t base_low;
@@ -21,44 +21,32 @@ typedef struct __attribute__((packed)) {
     uint8_t  base_high;
 } gdt_entry_t;
 
-/* 6-byte GDTR pointer */
+/* 10-byte GDTR pointer */
 typedef struct __attribute__((packed)) {
     uint16_t limit;
-    uint32_t base;
+    uint64_t base;
 } gdt_ptr_t;
 
-/* 32-bit x86 Task State Segment (for future Ring 3 -> Ring 0 transitions) */
+/* 64-bit x86_64 Task State Segment */
 typedef struct __attribute__((packed)) {
-    uint32_t prev_tss;
-    uint32_t esp0;
-    uint32_t ss0;
-    uint32_t esp1;
-    uint32_t ss1;
-    uint32_t esp2;
-    uint32_t ss2;
-    uint32_t cr3;
-    uint32_t eip;
-    uint32_t eflags;
-    uint32_t eax;
-    uint32_t ecx;
-    uint32_t edx;
-    uint32_t ebx;
-    uint32_t esp;
-    uint32_t ebp;
-    uint32_t esi;
-    uint32_t edi;
-    uint32_t es;
-    uint32_t cs;
-    uint32_t ss;
-    uint32_t ds;
-    uint32_t fs;
-    uint32_t gs;
-    uint32_t ldt;
-    uint16_t trap;
+    uint32_t reserved0;
+    uint64_t rsp0;
+    uint64_t rsp1;
+    uint64_t rsp2;
+    uint64_t reserved1;
+    uint64_t ist1;
+    uint64_t ist2;
+    uint64_t ist3;
+    uint64_t ist4;
+    uint64_t ist5;
+    uint64_t ist6;
+    uint64_t ist7;
+    uint64_t reserved2;
+    uint16_t reserved3;
     uint16_t iomap_base;
 } tss_entry_t;
 
 void gdt_init(void);
-void tss_set_kernel_stack(uint32_t esp0);
+void tss_set_kernel_stack(uint64_t rsp0);
 
 #endif /* ARCH_X86_GDT_H */

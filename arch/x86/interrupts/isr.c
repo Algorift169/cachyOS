@@ -49,16 +49,18 @@ static void handle_exception(registers_t *regs) {
     uint32_t vec = regs->int_no;
     const char *name = (vec < 32) ? exception_names[vec] : "Unknown Exception";
 
-    klog_error("cpu", "Exception %u: %s (err=0x%08x)", vec, name,
-               regs->err_code);
-    klog_error("cpu", "  EIP=0x%08x CS=0x%04x EFLAGS=0x%08x ESP=0x%08x",
-               regs->eip, regs->cs & 0xFFFFU, regs->eflags, regs->esp_dummy);
-    klog_error("cpu", "  EAX=0x%08x EBX=0x%08x ECX=0x%08x EDX=0x%08x",
-               regs->eax, regs->ebx, regs->ecx, regs->edx);
+    klog_error("cpu", "Exception %u: %s (err=0x%llx)", vec, name,
+               (unsigned long long)regs->err_code);
+    klog_error("cpu", "  RIP=0x%llx CS=0x%04x RFLAGS=0x%llx RSP=0x%llx",
+               (unsigned long long)regs->rip, (uint32_t)(regs->cs & 0xFFFFU),
+               (unsigned long long)regs->rflags, (unsigned long long)regs->rsp);
+    klog_error("cpu", "  RAX=0x%llx RBX=0x%llx RCX=0x%llx RDX=0x%llx",
+               (unsigned long long)regs->rax, (unsigned long long)regs->rbx,
+               (unsigned long long)regs->rcx, (unsigned long long)regs->rdx);
 
     if (vec == EXC_PAGE_FAULT) {
-        uint32_t cr2 = cpu_read_cr2();
-        klog_error("cpu", "  CR2=0x%08x (%s %s %s)", cr2,
+        uint64_t cr2 = cpu_read_cr2();
+        klog_error("cpu", "  CR2=0x%llx (%s %s %s)", (unsigned long long)cr2,
                    (regs->err_code & 0x1U) ? "protection-violation" : "not-present",
                    (regs->err_code & 0x2U) ? "write" : "read",
                    (regs->err_code & 0x4U) ? "user" : "kernel");
@@ -69,8 +71,8 @@ static void handle_exception(registers_t *regs) {
         return;
     }
 
-    PANIC("Unhandled CPU exception %u (%s) at EIP=0x%08x", vec, name,
-          regs->eip);
+    PANIC("Unhandled CPU exception %u (%s) at RIP=0x%llx", vec, name,
+          (unsigned long long)regs->rip);
 }
 
 void isr_dispatch(registers_t *regs) {

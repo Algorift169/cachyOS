@@ -5,141 +5,166 @@
 #include "lib/string.h"
 #include "mm/pmm.h"
 
-#define VMM_MAX_IDENTITY_ADDR 0x10000000U /* 256 MiB */
+#define VMM_MAX_IDENTITY_ADDR 0x10000000ULL /* 256 MiB */
 
-static uint32_t *kernel_pd = NULL;
-static uint32_t kernel_pd_phys = 0;
+static uint64_t *kernel_pml4 = NULL;
+static uint64_t kernel_pml4_phys = 0ULL;
 
-extern void paging_enable(uint32_t page_directory_phys);
+extern void paging_enable(uint64_t pml4_phys);
 
-static inline uint32_t pd_index(uint32_t virt) {
-    return (virt >> 22U) & 0x3FFU;
+static inline uint32_t pml4_index(uint64_t virt) {
+    return (uint32_t)((virt >> 39U) & 0x1FFU);
 }
 
-static inline uint32_t pt_index(uint32_t virt) {
-    return (virt >> 12U) & 0x3FFU;
+static inline uint32_t pdpt_index(uint64_t virt) {
+    return (uint32_t)((virt >> 30U) & 0x1FFU);
+}
+
+static inline uint32_t pd_index(uint64_t virt) {
+    return (uint32_t)((virt >> 21U) & 0x1FFU);
+}
+
+static inline uint32_t pt_index(uint64_t virt) {
+    return (uint32_t)((virt >> 12U) & 0x1FFU);
+}
+
+static uint64_t *get_or_alloc_table(uint64_t *parent, uint32_t idx,
+                                    uint64_t flags, bool alloc) {
+    if ((parent[idx] & VMM_PRESENT) != 0ULL) {
+        return (uint64_t *)(uintptr_t)(parent[idx] & VMM_ADDR_MASK);
+    }
+    if (!alloc) {
+        return NULL;
+    }
+    uint64_t tbl_phys = (uint64_t)pmm_alloc_page();
+    if (tbl_phys == 0ULL) {
+        klog_error("vmm", "Out of physical memory allocating page table");
+        return NULL;
+    }
+    uint64_t *tbl = (uint64_t *)(uintptr_t)tbl_phys;
+    memset(tbl, 0, PAGE_SIZE);
+
+    uint64_t entry_flags = VMM_PRESENT | VMM_WRITABLE;
+    if (flags & VMM_USER) {
+        entry_flags |= VMM_USER;
+    }
+    parent[idx] = (tbl_phys & VMM_ADDR_MASK) | entry_flags;
+    return tbl;
 }
 
 void vmm_handle_page_fault(registers_t *regs) {
-    uint32_t cr2 = cpu_read_cr2();
-    uint32_t err = regs->err_code;
+    uint64_t cr2 = cpu_read_cr2();
+    uint64_t err = regs->err_code;
 
-    klog_error("vmm", "PAGE FAULT at EIP=0x%08x, CR2=0x%08x (err=0x%08x)",
-               regs->eip, cr2, err);
+    klog_error("vmm", "PAGE FAULT at RIP=0x%llx, CR2=0x%llx (err=0x%llx)",
+               (unsigned long long)regs->rip, (unsigned long long)cr2,
+               (unsigned long long)err);
     klog_error("vmm", "  Cause: %s | Access: %s | Mode: %s | InstrFetch: %s",
                (err & 0x01U) ? "protection" : "not-present",
                (err & 0x02U) ? "write" : "read",
                (err & 0x04U) ? "user" : "supervisor",
                (err & 0x10U) ? "yes" : "no");
 
-    PANIC("Unhandled Page Fault at virtual address 0x%08x (EIP=0x%08x)", cr2,
-          regs->eip);
+    PANIC("Unhandled Page Fault at virtual address 0x%llx (RIP=0x%llx)",
+          (unsigned long long)cr2, (unsigned long long)regs->rip);
 }
 
-bool vmm_map_page(uint32_t virt, uint32_t phys, uint32_t flags) {
-    if (kernel_pd == NULL) {
+bool vmm_map_page(uint64_t virt, uint64_t phys, uint64_t flags) {
+    if (kernel_pml4 == NULL) {
         return false;
     }
 
-    uint32_t pdi = pd_index(virt);
-    uint32_t pti = pt_index(virt);
-    uint32_t *pt = NULL;
-
-    if ((kernel_pd[pdi] & VMM_PRESENT) == 0U) {
-        uint32_t pt_phys = pmm_alloc_page();
-        if (pt_phys == 0U) {
-            klog_error("vmm", "Out of physical memory allocating page table");
-            return false;
-        }
-        pt = (uint32_t *)pt_phys;
-        memset(pt, 0, PAGE_SIZE);
-
-        uint32_t pde_flags = VMM_PRESENT | VMM_WRITABLE;
-        if (flags & VMM_USER) {
-            pde_flags |= VMM_USER;
-        }
-        kernel_pd[pdi] = (pt_phys & VMM_ADDR_MASK) | pde_flags;
-    } else {
-        pt = (uint32_t *)(kernel_pd[pdi] & VMM_ADDR_MASK);
-        if ((flags & VMM_USER) != 0U) {
-            kernel_pd[pdi] |= VMM_USER;
-        }
+    uint64_t *pdpt = get_or_alloc_table(kernel_pml4, pml4_index(virt), flags, true);
+    if (pdpt == NULL) {
+        return false;
+    }
+    uint64_t *pd = get_or_alloc_table(pdpt, pdpt_index(virt), flags, true);
+    if (pd == NULL) {
+        return false;
+    }
+    uint64_t *pt = get_or_alloc_table(pd, pd_index(virt), flags, true);
+    if (pt == NULL) {
+        return false;
     }
 
-    pt[pti] = (phys & VMM_ADDR_MASK) | (flags & 0xFFFU) | VMM_PRESENT;
+    uint32_t pti = pt_index(virt);
+    pt[pti] = (phys & VMM_ADDR_MASK) | (flags & 0xFFFULL) | VMM_PRESENT;
     cpu_invlpg(virt);
     return true;
 }
 
-void vmm_unmap_page(uint32_t virt) {
-    if (kernel_pd == NULL) {
+void vmm_unmap_page(uint64_t virt) {
+    if (kernel_pml4 == NULL) {
+        return;
+    }
+    uint64_t *pdpt = get_or_alloc_table(kernel_pml4, pml4_index(virt), 0ULL, false);
+    if (pdpt == NULL) {
+        return;
+    }
+    uint64_t *pd = get_or_alloc_table(pdpt, pdpt_index(virt), 0ULL, false);
+    if (pd == NULL) {
+        return;
+    }
+    uint64_t *pt = get_or_alloc_table(pd, pd_index(virt), 0ULL, false);
+    if (pt == NULL) {
         return;
     }
 
-    uint32_t pdi = pd_index(virt);
-    if ((kernel_pd[pdi] & VMM_PRESENT) == 0U) {
-        return;
-    }
-
-    uint32_t *pt = (uint32_t *)(kernel_pd[pdi] & VMM_ADDR_MASK);
-    uint32_t pti = pt_index(virt);
-    pt[pti] = 0U;
+    pt[pt_index(virt)] = 0ULL;
     cpu_invlpg(virt);
 }
 
-uint32_t vmm_get_physical_address(uint32_t virt) {
-    if (kernel_pd == NULL) {
-        return 0U;
+uint64_t vmm_get_physical_address(uint64_t virt) {
+    if (kernel_pml4 == NULL) {
+        return 0ULL;
+    }
+    uint64_t *pdpt = get_or_alloc_table(kernel_pml4, pml4_index(virt), 0ULL, false);
+    if (pdpt == NULL) {
+        return 0ULL;
+    }
+    uint64_t *pd = get_or_alloc_table(pdpt, pdpt_index(virt), 0ULL, false);
+    if (pd == NULL) {
+        return 0ULL;
+    }
+    uint64_t *pt = get_or_alloc_table(pd, pd_index(virt), 0ULL, false);
+    if (pt == NULL) {
+        return 0ULL;
     }
 
-    uint32_t pdi = pd_index(virt);
-    if ((kernel_pd[pdi] & VMM_PRESENT) == 0U) {
-        return 0U;
+    uint64_t entry = pt[pt_index(virt)];
+    if ((entry & VMM_PRESENT) == 0ULL) {
+        return 0ULL;
     }
-
-    const uint32_t *pt = (const uint32_t *)(kernel_pd[pdi] & VMM_ADDR_MASK);
-    uint32_t pti = pt_index(virt);
-    if ((pt[pti] & VMM_PRESENT) == 0U) {
-        return 0U;
-    }
-
-    return (pt[pti] & VMM_ADDR_MASK) | (virt & 0xFFFU);
+    return (entry & VMM_ADDR_MASK) | (virt & 0xFFFULL);
 }
 
-uint32_t vmm_get_kernel_pd_phys(void) {
-    return kernel_pd_phys;
+uint64_t vmm_get_kernel_pd_phys(void) {
+    return kernel_pml4_phys;
 }
 
 bool vmm_init(void) {
-    kernel_pd_phys = pmm_alloc_page();
-    if (kernel_pd_phys == 0U) {
-        klog_error("vmm", "Failed to allocate kernel page directory");
+    kernel_pml4_phys = (uint64_t)pmm_alloc_page();
+    if (kernel_pml4_phys == 0ULL) {
+        klog_error("vmm", "Failed to allocate kernel PML4");
         return false;
     }
 
-    kernel_pd = (uint32_t *)kernel_pd_phys;
-    memset(kernel_pd, 0, PAGE_SIZE);
+    kernel_pml4 = (uint64_t *)(uintptr_t)kernel_pml4_phys;
+    memset(kernel_pml4, 0, PAGE_SIZE);
 
-    uint32_t id_limit = PAGE_ALIGN_UP(pmm_get_max_phys_addr());
-    if (id_limit < 0x01000000U) {
-        id_limit = 0x01000000U; /* Minimum 16 MiB identity map */
-    }
-    if (id_limit > VMM_MAX_IDENTITY_ADDR) {
-        id_limit = VMM_MAX_IDENTITY_ADDR;
-    }
-
-    /* Identity-map [0, id_limit) so kernel, VGA, Multiboot2, and page tables remain accessible */
-    for (uint32_t addr = 0U; addr < id_limit; addr += PAGE_SIZE) {
+    /* Identity-map 0..256 MiB for kernel, MMIO, VGA, and heap */
+    for (uint64_t addr = 0ULL; addr < VMM_MAX_IDENTITY_ADDR; addr += PAGE_SIZE) {
         if (!vmm_map_page(addr, addr, VMM_PRESENT | VMM_WRITABLE)) {
-            klog_error("vmm", "Failed identity mapping at 0x%08x", addr);
+            klog_error("vmm", "Failed to identity-map 0x%llx",
+                       (unsigned long long)addr);
             return false;
         }
     }
 
     isr_register_handler(EXC_PAGE_FAULT, vmm_handle_page_fault);
-    paging_enable(kernel_pd_phys);
+    paging_enable(kernel_pml4_phys);
 
-    klog_ok("vmm", "32-bit paging enabled (PD @ 0x%08x, identity 0..%u MiB)",
-            kernel_pd_phys, id_limit >> 20U);
+    klog_ok("vmm", "64-bit 4-level paging enabled (PML4 @ 0x%llx, identity 0..256 MiB)",
+            (unsigned long long)kernel_pml4_phys);
     return true;
 }

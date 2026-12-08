@@ -42,16 +42,18 @@ static const syscall_fn_t syscall_table[SYS_MAX] =
 };
 
 void syscall_dispatch(registers_t *regs) {
-    uint32_t num = regs->eax;
+    uint32_t num = (uint32_t)regs->rax;
     if (num >= SYS_MAX || syscall_table[num] == 0) {
-        regs->eax = (uint32_t)-1;
+        regs->rax = (uint64_t)(int64_t)-1;
         return;
     }
-    regs->eax = (uint32_t)syscall_table[num](regs->ebx, regs->ecx, regs->edx,
-                                             regs->esi, regs->edi);
+    regs->rax = (uint64_t)(uint32_t)syscall_table[num](
+        (uint32_t)regs->rbx, (uint32_t)regs->rcx, (uint32_t)regs->rdx,
+        (uint32_t)regs->rsi, (uint32_t)regs->rdi);
 }
 
 void syscall_init(void) {
-    idt_set_gate((uint8_t)SYSCALL_VECTOR, (uint32_t)isr_syscall,GDT_KERNEL_CODE_SEL, IDT_USER_INT_GATE);
+    idt_set_gate((uint8_t)SYSCALL_VECTOR, (uint64_t)(uintptr_t)isr_syscall,
+                 GDT_KERNEL_CODE_SEL, IDT_USER_INT_GATE);
     klog_ok("syscall", "Syscall dispatcher registered @ int 0x%02x (%u calls)",SYSCALL_VECTOR, SYS_MAX);
 }

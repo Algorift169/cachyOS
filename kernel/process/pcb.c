@@ -86,7 +86,7 @@ pcb_t *pcb_alloc(const char *name, uint32_t ppid, bool alloc_stack) {
         slot->kernel_stack_base = stack;
         slot->kernel_stack_size = PROCESS_STACK_SIZE;
         slot->kernel_stack_top =
-            ((uint32_t)stack + PROCESS_STACK_SIZE) & ~0x0FU;
+            ((uint64_t)(uintptr_t)stack + PROCESS_STACK_SIZE) & ~0x0FULL;
     }
 
     cpu_irq_restore(flags);
@@ -168,10 +168,10 @@ void pcb_init_context(pcb_t *proc, proc_entry_t entry, void *arg,
     proc->arg = arg;
 
     memset(&proc->context, 0, sizeof(cpu_context_t));
-    proc->context.esp = proc->kernel_stack_top;
-    proc->context.ebp = 0U;
-    proc->context.eip = (uint32_t)trampoline;
-    proc->context.eflags = 0x00000202U; /* IF=1, reserved bit 1=1 */
+    proc->context.rsp = proc->kernel_stack_top;
+    proc->context.rbp = 0ULL;
+    proc->context.rip = (uint64_t)(uintptr_t)trampoline;
+    proc->context.rflags = 0x00000202ULL; /* IF=1, reserved bit 1=1 */
 }
 
 pcb_t *pcb_get_slot(uint32_t index) {

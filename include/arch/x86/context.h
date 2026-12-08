@@ -4,18 +4,20 @@
 #include <stdint.h>
 
 /*
- * 32-bit x86 callee-saved + execution context for cooperative and
+ * 64-bit x86_64 callee-saved + execution context for cooperative and
  * interrupt-driven kernel context switches.
  * Offsets must match arch/x86/cpu/context_switch.asm.
  */
 typedef struct __attribute__((packed)) {
-    uint32_t esp;    /* +0  */
-    uint32_t ebp;    /* +4  */
-    uint32_t ebx;    /* +8  */
-    uint32_t esi;    /* +12 */
-    uint32_t edi;    /* +16 */
-    uint32_t eip;    /* +20 */
-    uint32_t eflags; /* +24 */
+    uint64_t rsp;    /* +0  */
+    uint64_t rbp;    /* +8  */
+    uint64_t rbx;    /* +16 */
+    uint64_t r12;    /* +24 */
+    uint64_t r13;    /* +32 */
+    uint64_t r14;    /* +40 */
+    uint64_t r15;    /* +48 */
+    uint64_t rip;    /* +56 */
+    uint64_t rflags; /* +64 */
 } cpu_context_t;
 
 void ctx_switch(cpu_context_t *old_ctx, const cpu_context_t *new_ctx);
