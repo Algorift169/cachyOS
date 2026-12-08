@@ -116,6 +116,7 @@ C_SRCS := \
     cmd/commands/mkf.c \
     cmd/commands/rm.c \
     cmd/commands/ced.c \
+    cmd/signal.c \
     cmd/shell.c \
     mm/pmm/pmm.c \
     mm/vmm/vmm.c \

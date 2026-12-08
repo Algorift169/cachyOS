@@ -1,4 +1,5 @@
 #include "cmd/commands/scd/scd.h"
+#include "cmd/signal.h"
 #include "arch/x86/io.h"
 #include "console/console.h"
 #include "drivers/keyboard.h"
@@ -85,6 +86,10 @@ bool scd_run_live(const scd_request_t *req, uint32_t max_monitor_ticks) {
     scheduler_set_monitor_wakeup(process_get_current(), start_tick + limit);
 
     while ((timer_get_ticks() - start_tick) < limit) {
+        if (shell_signal_interrupted()) {
+            interrupted = true;
+            break;
+        }
         if (keyboard_has_char()) {
             char c = keyboard_getchar();
             if (c == 0x03) { /* Ctrl+C */

@@ -2,6 +2,7 @@
 #include "arch/x86/io.h"
 #include "arch/x86/isr.h"
 #include "arch/x86/pic.h"
+#include "cmd/signal.h"
 #include "kernel/log.h"
 #include <stdint.h>
 #include <stddef.h>
@@ -75,8 +76,12 @@ static void keyboard_irq_handler(registers_t *regs) {
     }
 
     if(ctrl_pressed && c>='a' && c<='z') c=(char)(c-'a'+1);
+    if (c == 0x03) {
+        shell_signal_raise_int();
+    }
     ev.key=KEY_CHAR;ev.character=c;kbd_push_event(ev);
-    if(c>= ' ' || c=='\n' || c=='\b' || c=='\t') kbd_push_char(c);
+    if(c>= ' ' || c=='\n' || c=='\b' || c=='\t' ||
+       (c == 0x03 && !shell_signal_is_cmd_running())) kbd_push_char(c);
 }
 
 void keyboard_init(void) {

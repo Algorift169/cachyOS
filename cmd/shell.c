@@ -1,4 +1,5 @@
 #include "cmd/shell.h"
+#include "cmd/signal.h"
 #include "console/console.h"
 #include "drivers/keyboard.h"
 #include "lib/format.h"
@@ -121,42 +122,44 @@ bool shell_execute_line(const char *line) {
 
     record_history(line);
 
+    shell_signal_begin_cmd();
+    bool ok = false;
     if (strcmp(argv[0], "ls") == 0) {
-        return cmd_ls(argc, argv);
+        ok = cmd_ls(argc, argv);
     } else if (strcmp(argv[0], "cd") == 0) {
-        return cmd_cd(argc, argv);
+        ok = cmd_cd(argc, argv);
     } else if (strcmp(argv[0], "print") == 0) {
-        return cmd_print(argc, argv);
+        ok = cmd_print(argc, argv);
     } else if (strcmp(argv[0], "tree") == 0) {
-        return cmd_tree(argc, argv);
+        ok = cmd_tree(argc, argv);
     } else if (strcmp(argv[0], "proc") == 0) {
-        return cmd_proc(argc, argv);
+        ok = cmd_proc(argc, argv);
     } else if (strcmp(argv[0], "ps") == 0) {
-        return cmd_ps(argc, argv);
+        ok = cmd_ps(argc, argv);
     } else if (strcmp(argv[0], "services") == 0 ||
                strcmp(argv[0], "service") == 0) {
-        return cmd_services(argc, argv);
+        ok = cmd_services(argc, argv);
     } else if (strcmp(argv[0], "meminfo") == 0) {
-        return cmd_meminfo(argc, argv);
+        ok = cmd_meminfo(argc, argv);
     } else if (strcmp(argv[0], "iostat") == 0) {
-        return cmd_iostat(argc, argv);
+        ok = cmd_iostat(argc, argv);
     } else if (strcmp(argv[0], "devinfo") == 0) {
-        return cmd_devinfo(argc, argv);
+        ok = cmd_devinfo(argc, argv);
     } else if (strcmp(argv[0], "top") == 0) {
-        return cmd_top(argc, argv);
+        ok = cmd_top(argc, argv);
     } else if (strcmp(argv[0], "scd") == 0) {
-        return cmd_scd(argc, argv);
+        ok = cmd_scd(argc, argv);
     } else if (strcmp(argv[0], "mkd") == 0) {
-        return cmd_mkd(argc, argv);
+        ok = cmd_mkd(argc, argv);
     } else if (strcmp(argv[0], "mkf") == 0) {
-        return cmd_mkf(argc, argv);
+        ok = cmd_mkf(argc, argv);
     } else if (strcmp(argv[0], "rm") == 0) {
-        return cmd_rm(argc, argv);
+        ok = cmd_rm(argc, argv);
     } else if (strcmp(argv[0], "ced") == 0) {
-        return cmd_ced(argc, argv);
+        ok = cmd_ced(argc, argv);
     } else if (strcmp(argv[0], "clear") == 0) {
         console_clear_left();
-        return true;
+        ok = true;
     } else if (strcmp(argv[0], "help") == 0) {
         console_write("Available commands:\n");
         console_write("  ls [path]    List directory\n");
@@ -173,13 +176,19 @@ bool shell_execute_line(const char *line) {
         console_write("  mkd, mkf, rm Native filesystem commands\n");
         console_write("  ced          Cachy Editor (not yet available)\n");
         console_write("  clear        Clear terminal\n");
-        return true;
+        ok = true;
+    } else {
+        console_set_color(VGA_COLOR_LIGHT_RED, VGA_COLOR_BLACK);
+        console_printf("Unknown command: '%s'\n", argv[0]);
+        console_set_color(VGA_COLOR_LIGHT_GREY, VGA_COLOR_BLACK);
+        ok = false;
     }
 
-    console_set_color(VGA_COLOR_LIGHT_RED, VGA_COLOR_BLACK);
-    console_printf("Unknown command: '%s'\n", argv[0]);
-    console_set_color(VGA_COLOR_LIGHT_GREY, VGA_COLOR_BLACK);
-    return false;
+    if (shell_signal_interrupted()) {
+        console_write("^C\n");
+    }
+    shell_signal_end_cmd();
+    return ok;
 }
 
 void shell_init(void) {
@@ -208,6 +217,11 @@ void shell_poll(void) {
             console_set_color(VGA_COLOR_LIGHT_GREY, VGA_COLOR_BLACK);
             input_buf[input_len] = '\0';
             (void)shell_execute_line(input_buf);
+            input_len = 0U;
+            input_buf[0] = '\0';
+            print_prompt();
+        } else if (c == 0x03) {
+            console_write("^C\n");
             input_len = 0U;
             input_buf[0] = '\0';
             print_prompt();

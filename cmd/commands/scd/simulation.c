@@ -1,15 +1,22 @@
 #include "cmd/commands/scd/scd.h"
+#include "cmd/signal.h"
 #include "arch/x86/io.h"
 #include "console/console.h"
 #include "drivers/keyboard.h"
 #include "lib/string.h"
 
-static uint32_t read_uint_interactive(const char *prompt) {
+static bool read_uint_interactive(const char *prompt, uint32_t *out) {
     char buf[16];
     size_t len = 0U;
     console_write(prompt);
     for (;;) {
+        if (shell_signal_interrupted()) {
+            return false;
+        }
         while (!keyboard_has_char()) {
+            if (shell_signal_interrupted()) {
+                return false;
+            }
             cpu_hlt();
         }
         char c = keyboard_getchar();
@@ -21,7 +28,8 @@ static uint32_t read_uint_interactive(const char *prompt) {
                 for (size_t i = 0; i < len; i++) {
                     val = val * 10U + (uint32_t)(buf[i] - '0');
                 }
-                return val;
+                *out = val;
+                return true;
             }
         } else if (c == '\b' && len > 0U) {
             len--;
@@ -65,8 +73,10 @@ bool scd_run_simulation(scd_request_t *req, bool interactive) {
         for (uint32_t i = 0; i < req->count; i++) {
             console_printf("Process %s (ID=%u):\n",
                            req->procs[i].name, req->procs[i].id);
-            req->procs[i].at = read_uint_interactive("  AT: ");
-            req->procs[i].bt = read_uint_interactive("  BT: ");
+            if (!read_uint_interactive("  AT: ", &req->procs[i].at) ||
+                !read_uint_interactive("  BT: ", &req->procs[i].bt)) {
+                return false;
+            }
         }
     }
 
