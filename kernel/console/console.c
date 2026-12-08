@@ -17,7 +17,7 @@ static uint32_t scroll_offset = 0U;
 static uint32_t cur_col = 0U;
 static uint8_t cur_color = 0x07U; /* Light grey on black */
 static bool console_active = false;
-static bool dashboard_visible = true;
+static bool dashboard_visible = false;
 static bool editor_active = false;
 
 void console_set_editor_active(bool active) { editor_active = active; }
@@ -79,7 +79,7 @@ void console_clear_left(void) {
 void console_init(void) {
     vga_clear();
     cur_color = vga_entry_color(VGA_COLOR_LIGHT_GREY, VGA_COLOR_BLACK);
-    dashboard_visible = true;
+    dashboard_visible = false;
     console_active = true;
     console_clear_left();
     console_render_all();

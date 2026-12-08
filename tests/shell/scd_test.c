@@ -72,10 +72,10 @@ bool test_scd_scheduler(void) {
         return false;
     }
 
-    console_set_dashboard_visible(true);
-    if (!shell_execute_line("scd hide") || console_dashboard_visible() ||
-        !shell_execute_line("scd reset") || !console_dashboard_visible()) {
-        klog_error("test", "scd hide/reset failed");
+    console_set_dashboard_visible(false);
+    if (!shell_execute_line("scd pnal") || !console_dashboard_visible() ||
+        !shell_execute_line("scd hide") || console_dashboard_visible()) {
+        klog_error("test", "scd pnal/hide failed");
         return false;
     }
 

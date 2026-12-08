@@ -16,7 +16,7 @@ static void print_scd_help(void) {
     console_write("  --priority <P1 P2...>  (for priority/aging)\n\n");
     console_write("COMMANDS:\n");
     console_write("  scd help | scd list | scd status\n");
-    console_write("  scd hide | scd reset\n");
+    console_write("  scd pnal | scd hide\n");
 }
 
 bool cmd_scd(int argc, char *argv[]) {
@@ -31,9 +31,9 @@ bool cmd_scd(int argc, char *argv[]) {
         console_write("Scheduler panel hidden; terminal expanded to full width.\n");
         return true;
     }
-    if (argc == 2 && strcmp(argv[1], "reset") == 0) {
+    if (argc == 2 && strcmp(argv[1], "pnal") == 0) {
         console_set_dashboard_visible(true);
-        console_write("Scheduler panel restored.\n");
+        console_write("Scheduler panel opened.\n");
         return true;
     }
 
