@@ -1,23 +1,41 @@
-# CachyOS — 32-bit Operating System
+# CachyOS
 
-CachyOS is a freestanding 32-bit x86 (`i386`) operating system kernel written in **C11** and **NASM Assembly**, booted by **GRUB2** via **Multiboot2**.
+CachyOS is a freestanding x86-64 operating system written in C11 and NASM Assembly. It boots through GRUB2 using the Multiboot2 protocol and targets the 64-bit long mode runtime.
 
 ## Implemented Subsystems
 
-- **Boot & Logging**: Multiboot2 ELF32 entry (`arch/x86/boot/entry.asm`), 80×25 VGA text mode (`drivers/video/vga.c`), COM1 serial debug (`drivers/serial/serial.c`), structured logging & kernel panic.
-- **CPU & Interrupts**: GDT + TSS (`arch/x86/cpu/gdt.c`), 256-entry IDT + CPU exception handlers (`arch/x86/interrupts/`), 8259 PIC remapping, PIT timer (`drivers/timer/pit.c`), PS/2 keyboard (`drivers/keyboard/keyboard.c`).
-- **Memory Management**: Multiboot2 memory map parser, 4 KiB bitmap PMM (`mm/pmm/pmm.c`), 32-bit paging VMM (`mm/vmm/vmm.c`), free-list kernel heap (`mm/heap/heap.c`).
-- **Storage & Filesystems**: Block device layer + ATA PIO driver (`drivers/storage/`), VFS (`fs/vfs/vfs.c`), RAMFS (`fs/ramfs/ramfs.c`), custom native **CFS** filesystem (`fs/cfs/cfs.c`) + host tool (`tools/mkfs_cfs.c`).
-- **Process & System Calls**: Process foundation (`kernel/process/process.c`) and `int 0x80` syscall dispatcher (`kernel/syscall/syscall.c`).
+- **Boot & Architecture**: Multiboot2 entry, identity-mapped PML4 boot tables, 64-bit GDT/TSS, 64-bit context switching, and assembly interrupt/syscall entry points.
+- **CPU & Interrupts**: 256-entry IDT, CPU exception handlers, PIC remapping, PIT scheduling timer, PS/2 keyboard events, and `int 0x80`-style syscall dispatch.
+- **Memory Management**: 4 KiB bitmap PMM, x86-64 PML4/PDPT/PD/PT virtual memory, page-fault handling, and a kernel heap.
+- **Processes & Scheduling**: Process control blocks, kernel stacks, process lifecycle, ready queues, and SJF, SRTF, round-robin, and priority schedulers.
+- **Storage & Filesystems**: ATA PIO block devices, VFS, RAMFS, PROCFS, Blackhole, and the native CFS filesystem with a host-side image tool.
+- **Shell & Applications**: Interactive text console, command parser, scheduling controls, filesystem commands, and the Cachy text editor (`ced`).
+- **Diagnostics**: VGA text display, COM1 serial logging, kernel panic handling, and the in-system dashboard.
+
+## Shell Commands
+
+The built-in shell includes `ls`, `cd`, `print`, `tree`, `proc`, `ps`, `services`, `meminfo`, `iostat`, `devinfo`, `top`, `scd`, `mkd`, `mkf`, `rm`, `ced`, and `clear`.
 
 ## Build & Run
 
+Install NASM, GCC or an x86-64 ELF toolchain, GRUB tools, QEMU, and the CFS build dependencies available on your host.
+
 ```bash
 make all     # Build build/cachyos.elf
-make os      # Build bootable GRUB ISO (build/cachyos.iso)
-make vdisk   # Build CFS virtual disk image (build/disk.img)
-make launch  # Launch QEMU with build/cachyos.iso, build/disk.img, 4 GiB RAM, and ./os.log
-make test    # Headless QEMU boot & self-test verification (writes ./os.log)
-make debug   # Launch QEMU paused with GDB server (-s -S)
-make clean   # Remove build/ and os.log
+make os      # Build bootable GRUB ISO: build/cachyos.iso
+make vdisk   # Build CFS virtual disk: build/disk.img
+make launch  # Launch the ISO and disk image in QEMU
+make test    # Run headless boot and self-test verification
+make debug   # Launch QEMU with GDB server at -s -S
+make clean   # Remove build output and generated logs
 ```
+
+For a normal run:
+
+```bash
+make all
+make os
+make launch
+```
+
+`make launch` uses QEMU with `4G` of RAM and logs serial output to `os.log`.
