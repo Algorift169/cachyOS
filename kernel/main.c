@@ -39,7 +39,7 @@ void kernel_main(uint32_t magic, uint32_t mb2_addr) {
     vga_init();
     serial_init();
 
-    klog_info("boot", "CachyOS 32-bit Operating System (i386)");
+    klog_info("boot", "CachyOS");
 
     if (magic != MULTIBOOT2_BOOTLOADER_MAGIC) {
         PANIC("Invalid Multiboot2 magic: 0x%08x (expected 0x%08x)",

@@ -528,7 +528,13 @@ static const vfs_node_ops_t cfs_ops = {
 };
 
 static bool cfs_mount(blkdev_t *dev, vfs_node_t **root_out) {
-    if (dev == NULL || dev->block_size != CFS_SECTOR_SIZE) {
+    if (dev == NULL) {
+        klog_error("cfs", "Mount failed: block device is missing");
+        return false;
+    }
+    if (dev->block_size != CFS_SECTOR_SIZE) {
+        klog_error("cfs", "Mount failed: '%s' has block size %u (expected %u)",
+                   dev->name, dev->block_size, CFS_SECTOR_SIZE);
         return false;
     }
 
@@ -562,6 +568,7 @@ static bool cfs_mount(blkdev_t *dev, vfs_node_t **root_out) {
 
     cfs_fs_state_t *st = (cfs_fs_state_t *)kcalloc(1, sizeof(cfs_fs_state_t));
     if (st == NULL) {
+        klog_error("cfs", "Mount failed: cannot allocate CFS state");
         return false;
     }
     st->dev = dev;
@@ -569,6 +576,8 @@ static bool cfs_mount(blkdev_t *dev, vfs_node_t **root_out) {
     st->bitmap_bytes = sb.bitmap_blocks * CFS_BLOCK_SIZE;
     st->bitmap = (uint8_t *)kmalloc(st->bitmap_bytes);
     if (st->bitmap == NULL) {
+        klog_error("cfs", "Mount failed: cannot allocate %u-byte bitmap",
+                   st->bitmap_bytes);
         kfree(st);
         return false;
     }
@@ -576,6 +585,8 @@ static bool cfs_mount(blkdev_t *dev, vfs_node_t **root_out) {
     for (uint32_t i = 0; i < sb.bitmap_blocks; i++) {
         if (!cfs_read_block(st, sb.bitmap_start + i,
                             st->bitmap + i * CFS_BLOCK_SIZE)) {
+            klog_error("cfs", "Mount failed: cannot read bitmap block %u",
+                       sb.bitmap_start + i);
             kfree(st->bitmap);
             kfree(st);
             return false;
@@ -594,6 +605,7 @@ static bool cfs_mount(blkdev_t *dev, vfs_node_t **root_out) {
 
     *root_out = cfs_make_vfs_node(st, "/", sb.root_inode, &root_di);
     if (*root_out == NULL) {
+        klog_error("cfs", "Mount failed: cannot create VFS root node");
         kfree(st->bitmap);
         kfree(st);
         return false;
@@ -617,7 +629,13 @@ void cfs_register(void) {
 
 bool cfs_fsck(const char *dev_name) {
     blkdev_t *dev = blkdev_find(dev_name);
-    if (dev == NULL || dev->block_size != CFS_SECTOR_SIZE) {
+    if (dev == NULL) {
+        klog_error("cfs", "fsck: block device '%s' not found", dev_name);
+        return false;
+    }
+    if (dev->block_size != CFS_SECTOR_SIZE) {
+        klog_error("cfs", "fsck: '%s' has block size %u (expected %u)",
+                   dev_name, dev->block_size, CFS_SECTOR_SIZE);
         return false;
     }
     uint8_t sec[CFS_SECTOR_SIZE];
@@ -632,6 +650,16 @@ bool cfs_fsck(const char *dev_name) {
     }
     if (sb.checksum != cfs_compute_sb_checksum(&sb)) {
         klog_error("cfs", "fsck: superblock checksum mismatch on '%s'", dev_name);
+        return false;
+    }
+    if (sb.block_size != CFS_BLOCK_SIZE ||
+        sb.bitmap_start < 1U ||
+        sb.inode_table_start < sb.bitmap_start + sb.bitmap_blocks ||
+        sb.data_start < sb.inode_table_start + sb.inode_table_blocks ||
+        sb.data_start >= sb.total_blocks ||
+        sb.total_blocks * CFS_SECTORS_PER_BLOCK > dev->total_blocks ||
+        sb.root_inode >= sb.total_inodes) {
+        klog_error("cfs", "fsck: corrupt CFS geometry on '%s'", dev_name);
         return false;
     }
     if (sb.free_blocks > sb.total_blocks || sb.free_inodes > sb.total_inodes) {
