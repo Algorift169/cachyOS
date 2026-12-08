@@ -127,6 +127,7 @@ C_SRCS := \
     cmd/commands/rm.c \
     cmd/commands/ced.c \
     cmd/signal.c \
+    cmd/timeout.c \
     cmd/shell.c \
     mm/pmm/pmm.c \
     arch/x86/mm/paging_arch.c \

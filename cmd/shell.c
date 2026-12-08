@@ -1,5 +1,7 @@
 #include "cmd/shell.h"
 #include "cmd/signal.h"
+#include "cmd/timeout.h"
+#include "drivers/timer.h"
 #include "console/console.h"
 #include "drivers/keyboard.h"
 #include "lib/format.h"
@@ -133,9 +135,21 @@ bool shell_execute_line(const char *line) {
         return true;
     }
 
+    uint32_t timeout_seconds = 0U;
+    if (!shell_timeout_extract(&argc, argv, &timeout_seconds)) {
+        console_write("timeout: invalid duration (use --timeout<seconds>)\n");
+        return false;
+    }
+
     record_history(line);
 
     shell_signal_begin_cmd();
+    if (!shell_timeout_start(timeout_seconds)) {
+        shell_signal_end_cmd();
+        console_write("timeout: timer unavailable\n");
+        return false;
+    }
+
     bool ok = false;
     if (strcmp(argv[0], "ls") == 0) {
         ok = cmd_ls(argc, argv);
@@ -190,7 +204,9 @@ bool shell_execute_line(const char *line) {
         console_write("  devinfo      Detected devices\n");
         console_write("  scd          Scheduling control & demo\n");
         console_write("  mkd, mkf, rm Native filesystem commands\n");
-        console_write("  ced          Cachy Editor (not yet available)\n");
+        console_write("  ced          Cachy Editor\n");
+        console_write("  Global:     <command> --timeout<seconds>\n");
+        console_write("              <command> --timeout <seconds>\n");
         console_write("  clear        Clear terminal\n");
         ok = true;
     } else {
@@ -200,9 +216,17 @@ bool shell_execute_line(const char *line) {
         ok = false;
     }
 
-    if (shell_signal_interrupted()) {
+    if (timeout_seconds > 0U) {
+        (void)shell_timeout_wait();
+    }
+
+    bool timed_out = shell_timeout_expired();
+    if (timed_out) {
+        console_printf("Command timed out after %u seconds.\n", timeout_seconds);
+    } else if (shell_signal_interrupted()) {
         console_write("^C\n");
     }
+    shell_timeout_end();
     shell_signal_end_cmd();
     return ok;
 }

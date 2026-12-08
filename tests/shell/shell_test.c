@@ -1,5 +1,6 @@
 #include "kernel/tests.h"
 #include "cmd/shell.h"
+#include "cmd/timeout.h"
 #include "console/console.h"
 #include "kernel/log.h"
 #include "lib/string.h"
@@ -77,6 +78,24 @@ bool test_shell_console(void) {
         strcmp(norm_argv[4], "val2") != 0 ||
         strcmp(norm_argv[5], "--opt3") != 0) {
         klog_error("test", "Shell Test 8 failed: option normalization");
+        return false;
+    }
+
+    char timeout_buf[SHELL_MAX_INPUT];
+    char *timeout_raw[SHELL_MAX_ARGS];
+    int timeout_raw_argc = shell_parse_line("top --timeout<5>", timeout_buf,
+                                            sizeof(timeout_buf), timeout_raw,
+                                            SHELL_MAX_ARGS);
+    char timeout_norm[SHELL_MAX_INPUT * 2U];
+    char *timeout_argv[SHELL_MAX_ARGS];
+    int timeout_argc = shell_normalize_options(timeout_raw_argc, timeout_raw,
+                                               timeout_norm, sizeof(timeout_norm),
+                                               timeout_argv, SHELL_MAX_ARGS);
+    uint32_t timeout_seconds = 0U;
+    if (!shell_timeout_extract(&timeout_argc, timeout_argv, &timeout_seconds) ||
+        timeout_seconds != 5U || timeout_argc != 1U ||
+        strcmp(timeout_argv[0], "top") != 0) {
+        klog_error("test", "Shell timeout <seconds> extraction failed");
         return false;
     }
 

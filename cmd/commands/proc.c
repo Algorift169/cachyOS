@@ -1,4 +1,5 @@
 #include "cmd/shell.h"
+#include "cmd/signal.h"
 #include "console/console.h"
 #include "drivers/keyboard.h"
 #include "drivers/timer.h"
@@ -42,7 +43,7 @@ static void proc_live(void) {
     uint64_t last_tick = 0;
     bool quit = false;
     char line[96];
-    while (!quit) {
+    while (!quit && !shell_signal_interrupted()) {
         uint64_t now = timer_get_ticks();
         if (last_tick == 0 || (now - last_tick) >= 50ULL) {
             last_tick = now;
