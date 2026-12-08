@@ -157,6 +157,8 @@ bool shell_execute_line(const char *line) {
         ok = cmd_rm(argc, argv);
     } else if (strcmp(argv[0], "ced") == 0) {
         ok = cmd_ced(argc, argv);
+    } else if (strcmp(argv[0], "pg") == 0) {
+        ok = cmd_pg(argc, argv);
     } else if (strcmp(argv[0], "clear") == 0) {
         console_clear_left();
         ok = true;
@@ -170,6 +172,7 @@ bool shell_execute_line(const char *line) {
         console_write("  ps / top     Process & resource table\n");
         console_write("  services     Manage system services\n");
         console_write("  meminfo      Memory statistics\n");
+        console_write("  pg           Paging inspection & diagnostics\n");
         console_write("  iostat       I/O & blackhole stats\n");
         console_write("  devinfo      Detected devices\n");
         console_write("  scd          Scheduling control & demo\n");

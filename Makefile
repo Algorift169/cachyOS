@@ -104,6 +104,16 @@ C_SRCS := \
     cmd/commands/ps.c \
     cmd/commands/services.c \
     cmd/commands/meminfo.c \
+    cmd/commands/pg/pg.c \
+    cmd/commands/pg/common.c \
+    cmd/commands/pg/status.c \
+    cmd/commands/pg/stats.c \
+    cmd/commands/pg/map.c \
+    cmd/commands/pg/walk.c \
+    cmd/commands/pg/tables.c \
+    cmd/commands/pg/faults.c \
+    cmd/commands/pg/frames.c \
+    cmd/commands/pg/check.c \
     cmd/commands/iostat.c \
     cmd/commands/devinfo.c \
     cmd/commands/top.c \
@@ -119,9 +129,16 @@ C_SRCS := \
     cmd/signal.c \
     cmd/shell.c \
     mm/pmm/pmm.c \
+    arch/x86/mm/paging_arch.c \
     mm/vmm/vmm.c \
+    mm/vmm/inspect.c \
     mm/heap/heap.c \
     tests/memory/mm_test.c \
+    tests/memory/paging_inspect_test.c \
+    tests/memory/paging_walk_test.c \
+    tests/memory/paging_flags_test.c \
+    tests/memory/paging_fault_test.c \
+    tests/memory/paging_check_test.c \
     tests/filesystem/fs_test.c \
     tests/filesystem/persist_test.c \
     tests/scheduler/sched_test.c \

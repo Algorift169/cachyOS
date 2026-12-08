@@ -7,6 +7,12 @@
 #include "mm/pmm.h"
 #include "mm/vmm.h"
 
+extern bool test_paging_inspect(void);
+extern bool test_paging_walk(void);
+extern bool test_paging_flags(void);
+extern bool test_paging_fault(void);
+extern bool test_paging_check(void);
+
 bool test_memory_subsystems(void) {
     /* 1. Timer verification */
     uint64_t t0 = timer_get_ticks();
@@ -56,6 +62,12 @@ bool test_memory_subsystems(void) {
     kfree(a);
     kfree(b);
     klog_ok("test", "Kernel heap kmalloc/kcalloc/krealloc/kfree passed");
+
+    KASSERT(test_paging_inspect());
+    KASSERT(test_paging_walk());
+    KASSERT(test_paging_flags());
+    KASSERT(test_paging_fault());
+    KASSERT(test_paging_check());
 
     return true;
 }

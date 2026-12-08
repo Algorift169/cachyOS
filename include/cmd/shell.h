@@ -40,5 +40,6 @@ bool cmd_mkd(int argc, char *argv[]);
 bool cmd_mkf(int argc, char *argv[]);
 bool cmd_rm(int argc, char *argv[]);
 bool cmd_ced(int argc, char *argv[]);
+bool cmd_pg(int argc, char *argv[]);
 
 #endif /* CMD_SHELL_H */

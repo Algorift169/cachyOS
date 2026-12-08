@@ -17,4 +17,18 @@ uint64_t pmm_get_total_memory(void);
 uint64_t pmm_get_free_memory(void);
 uint32_t pmm_get_max_phys_addr(void);
 
+typedef struct {
+    uint32_t frame_size;
+    uint32_t total_frames;
+    uint32_t used_frames;
+    uint32_t free_frames;
+    uint32_t highest_frame;
+    uint64_t total_memory_bytes;
+    uint64_t free_memory_bytes;
+    uint64_t alloc_count;
+    uint64_t free_count;
+} pmm_stats_t;
+
+void pmm_get_stats(pmm_stats_t *out);
+
 #endif /* MM_PMM_H */

@@ -3,6 +3,7 @@
 #include "kernel/log.h"
 #include "kernel/panic.h"
 #include "lib/string.h"
+#include "mm/paging_inspect.h"
 #include "mm/pmm.h"
 
 #define VMM_MAX_IDENTITY_ADDR 0x10000000ULL /* 256 MiB */
@@ -56,6 +57,8 @@ void vmm_handle_page_fault(registers_t *regs) {
     uint64_t cr2 = cpu_read_cr2();
     uint64_t err = regs->err_code;
 
+    paging_fault_record(cr2, regs);
+
     klog_error("vmm", "PAGE FAULT at RIP=0x%llx, CR2=0x%llx (err=0x%llx)",
                (unsigned long long)regs->rip, (unsigned long long)cr2,
                (unsigned long long)err);
@@ -90,6 +93,8 @@ bool vmm_map_page(uint64_t virt, uint64_t phys, uint64_t flags) {
     uint32_t pti = pt_index(virt);
     pt[pti] = (phys & VMM_ADDR_MASK) | (flags & 0xFFFULL) | VMM_PRESENT;
     cpu_invlpg(virt);
+    paging_sw_inc_map();
+    paging_sw_inc_invlpg();
     return true;
 }
 
@@ -112,6 +117,8 @@ void vmm_unmap_page(uint64_t virt) {
 
     pt[pt_index(virt)] = 0ULL;
     cpu_invlpg(virt);
+    paging_sw_inc_unmap();
+    paging_sw_inc_invlpg();
 }
 
 uint64_t vmm_get_physical_address(uint64_t virt) {

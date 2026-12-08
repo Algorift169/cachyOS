@@ -11,6 +11,8 @@ static uint8_t pmm_bitmap[PMM_BITMAP_SIZE];
 static uint32_t pmm_total_pages = 0;
 static uint32_t pmm_free_pages = 0;
 static uint32_t pmm_highest_page = 0;
+static uint64_t pmm_alloc_count = 0;
+static uint64_t pmm_free_count = 0;
 
 extern uint32_t _kernel_start;
 extern uint32_t _kernel_end;
@@ -153,6 +155,7 @@ uint32_t pmm_alloc_page(void) {
                 if (pmm_free_pages > 0) {
                     pmm_free_pages--;
                 }
+                pmm_alloc_count++;
                 return page * PAGE_SIZE;
             }
         }
@@ -171,6 +174,7 @@ void pmm_free_page(uint32_t phys_addr) {
     if (bitmap_test(page)) {
         bitmap_clear(page);
         pmm_free_pages++;
+        pmm_free_count++;
     }
 }
 
@@ -187,4 +191,21 @@ uint32_t pmm_get_max_phys_addr(void) {
         return 0xFFFFF000U;
     }
     return pmm_highest_page * PAGE_SIZE;
+}
+
+void pmm_get_stats(pmm_stats_t *out) {
+    if (!out) {
+        return;
+    }
+    out->frame_size = PAGE_SIZE;
+    out->total_frames = pmm_total_pages;
+    out->free_frames = pmm_free_pages;
+    out->used_frames = (pmm_total_pages > pmm_free_pages)
+                           ? (pmm_total_pages - pmm_free_pages)
+                           : 0U;
+    out->highest_frame = pmm_highest_page;
+    out->total_memory_bytes = (uint64_t)pmm_total_pages * PAGE_SIZE;
+    out->free_memory_bytes = (uint64_t)pmm_free_pages * PAGE_SIZE;
+    out->alloc_count = pmm_alloc_count;
+    out->free_count = pmm_free_count;
 }
