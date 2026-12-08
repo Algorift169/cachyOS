@@ -69,6 +69,8 @@ void scheduler_on_process_terminated(const pcb_t *proc);
 
 const ready_queue_t *scheduler_get_ready_queue(void);
 pcb_t *scheduler_get_idle_process(void);
+void scheduler_set_monitor_wakeup(pcb_t *proc, uint64_t wake_tick);
+void scheduler_clear_monitor_wakeup(void);
 
 /* Statistics & Gantt timeline (kernel/scheduler/scheduler_stats.c) */
 void sched_stats_reset(void);

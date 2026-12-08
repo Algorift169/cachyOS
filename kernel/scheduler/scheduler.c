@@ -12,6 +12,8 @@ static uint32_t g_quantum = SCHED_DEFAULT_QUANTUM;
 static bool g_sched_enabled = false;
 static volatile bool g_in_scheduler = false;
 static pcb_t *g_idle_proc = NULL;
+static pcb_t *g_monitor_proc = NULL;
+static uint64_t g_monitor_wake_tick = 0ULL;
 
 static void idle_task_entry(void *arg) {
     (void)arg;
@@ -275,6 +277,15 @@ void scheduler_on_tick(uint64_t ticks) {
         }
     }
 
+    if (g_monitor_proc != NULL && ticks >= g_monitor_wake_tick) {
+        pcb_t *mon = g_monitor_proc;
+        if (mon != cur && mon->state == PROC_READY &&
+            ready_queue_remove(&g_rq, mon)) {
+            dispatch_switch(mon, false);
+            return;
+        }
+    }
+
     if (rq_count == 0U) {
         return;
     }
@@ -310,4 +321,18 @@ const ready_queue_t *scheduler_get_ready_queue(void) {
 
 pcb_t *scheduler_get_idle_process(void) {
     return g_idle_proc;
+}
+
+void scheduler_set_monitor_wakeup(pcb_t *proc, uint64_t wake_tick) {
+    uint32_t flags = cpu_irq_save();
+    g_monitor_proc = proc;
+    g_monitor_wake_tick = wake_tick;
+    cpu_irq_restore(flags);
+}
+
+void scheduler_clear_monitor_wakeup(void) {
+    uint32_t flags = cpu_irq_save();
+    g_monitor_proc = NULL;
+    g_monitor_wake_tick = 0ULL;
+    cpu_irq_restore(flags);
 }
