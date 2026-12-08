@@ -26,6 +26,20 @@ static uint64_t hash_password(uint32_t salt, const char *pw) {
 }
 
 static bool save_users_db(void) {
+    char db_buf[1024];
+    size_t pos = 0U;
+    for (uint32_t i = 0; i < user_count; i++) {
+        char line[128];
+        int n = snprintf(line, sizeof(line), "%u:%u:%s:%u:%llx:%u\n",
+                         users[i].uid, users[i].gid, users[i].username,
+                         users[i].salt, (unsigned long long)users[i].pw_hash,
+                         users[i].allow_cudo ? 1U : 0U);
+        if (n > 0 && pos + (size_t)n < sizeof(db_buf)) {
+            memcpy(db_buf + pos, line, (size_t)n);
+            pos += (size_t)n;
+        }
+    }
+
     uint32_t saved_uid = vfs_get_uid();
     uint32_t saved_gid = vfs_get_gid();
     vfs_set_credentials(0U, 0U);
@@ -35,15 +49,8 @@ static bool save_users_db(void) {
         vfs_set_credentials(saved_uid, saved_gid);
         return false;
     }
-    for (uint32_t i = 0; i < user_count; i++) {
-        char line[128];
-        int n = snprintf(line, sizeof(line), "%u:%u:%s:%u:%llx:%u\n",
-                         users[i].uid, users[i].gid, users[i].username,
-                         users[i].salt, (unsigned long long)users[i].pw_hash,
-                         users[i].allow_cudo ? 1U : 0U);
-        if (n > 0) {
-            (void)vfs_write(fd, line, (uint32_t)n);
-        }
+    if (pos > 0U) {
+        (void)vfs_write(fd, db_buf, (uint32_t)pos);
     }
     vfs_close(fd);
     (void)vfs_chmod(CUDO_USERS_DB, 0600U);
@@ -51,6 +58,18 @@ static bool save_users_db(void) {
 
     vfs_set_credentials(saved_uid, saved_gid);
     return true;
+}
+
+bool cudo_user_exists(const char *username) {
+    if (username == NULL) {
+        return false;
+    }
+    for (uint32_t i = 0; i < user_count; i++) {
+        if (strcmp(users[i].username, username) == 0) {
+            return true;
+        }
+    }
+    return false;
 }
 
 static void load_users_db(void) {

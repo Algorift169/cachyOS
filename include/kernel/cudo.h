@@ -17,6 +17,7 @@ typedef struct {
 } cudo_user_t;
 
 bool cudo_init(void);
+bool cudo_user_exists(const char *username);
 bool cudo_create_user(uint32_t uid, uint32_t gid, const char *username,
                       const char *password, bool allow_cudo);
 bool cudo_authenticate(const char *username, const char *password,

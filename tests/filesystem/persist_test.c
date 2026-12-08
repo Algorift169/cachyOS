@@ -170,6 +170,12 @@ bool test_persistence_and_security(void) {
     }
 
     /* Test E: User isolation & CUDO authorization */
+    if (!cudo_user_exists("alice")) {
+        (void)cudo_create_user(1001U, 1001U, "alice", "alicepw", false);
+    }
+    if (!cudo_user_exists("bob")) {
+        (void)cudo_create_user(1002U, 1002U, "bob", "bobpw", true);
+    }
     vfs_set_credentials(1001U, 1001U); /* alice */
     if (vfs_open("/users/home/bob_secret.txt", VFS_O_RDONLY) >= 0) {
         vfs_set_credentials(0U, 0U);
