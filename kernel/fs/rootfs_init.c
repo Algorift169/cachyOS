@@ -109,6 +109,10 @@ void rootfs_append_log(const char *path, const char *line) {
     if (path == NULL || line == NULL) {
         return;
     }
+    vfs_stat_t st;
+    if (vfs_stat(path, &st) && st.size >= 32768U) {
+        (void)truncate_file(path);
+    }
     int fd = vfs_open(path, VFS_O_WRONLY | VFS_O_CREAT | VFS_O_APPEND);
     if (fd < 0) {
         return;
@@ -124,6 +128,7 @@ void rootfs_append_log(const char *path, const char *line) {
         (void)vfs_write(fd, buf, len);
     }
     vfs_close(fd);
+    (void)vfs_sync(path);
 }
 
 static const char *const REQUIRED_DIRS[] = {

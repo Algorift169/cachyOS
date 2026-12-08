@@ -117,6 +117,9 @@ static bool cfs_write_inode(cfs_fs_state_t *st, uint32_t ino,
     if (ino >= st->sb.total_inodes) {
         return false;
     }
+    if (ino == st->sb.root_inode && in->type != CFS_TYPE_DIR) {
+        return false;
+    }
     uint32_t blk_off = ino / CFS_INODES_PER_BLOCK;
     uint32_t idx = ino % CFS_INODES_PER_BLOCK;
     uint8_t blk[CFS_BLOCK_SIZE];
@@ -130,6 +133,9 @@ static bool cfs_write_inode(cfs_fs_state_t *st, uint32_t ino,
 static int32_t cfs_alloc_inode(cfs_fs_state_t *st) {
     cfs_disk_inode_t tmp;
     for (uint32_t i = 0; i < st->sb.total_inodes; i++) {
+        if (i == st->sb.root_inode) {
+            continue;
+        }
         if (cfs_read_inode(st, i, &tmp) && tmp.type == CFS_TYPE_FREE) {
             if (st->sb.free_inodes > 0U) {
                 st->sb.free_inodes--;
@@ -443,6 +449,9 @@ static bool cfs_unlink(vfs_node_t *dir, const char *name) {
             if (entries[e].type != CFS_TYPE_FREE &&
                 strcmp(entries[e].name, name) == 0) {
                 uint32_t target_ino = entries[e].inode;
+                if (target_ino == cdir->state->sb.root_inode) {
+                    return false;
+                }
                 cfs_disk_inode_t di;
                 if (!cfs_read_inode(cdir->state, target_ino, &di)) {
                     return false;

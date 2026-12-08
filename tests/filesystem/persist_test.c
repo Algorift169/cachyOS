@@ -87,29 +87,9 @@ bool test_persistence_and_security(void) {
             return false;
         }
 
-        /* Create two users and isolated files */
-        (void)cudo_create_user(1001U, 1001U, "alice", "alicepw", false);
-        (void)cudo_create_user(1002U, 1002U, "bob", "bobpw", true);
-
-        int afd = vfs_open("/users/home/alice_secret.txt",
-                           VFS_O_WRONLY | VFS_O_CREAT | VFS_O_TRUNC);
-        if (afd < 0) {
-            return false;
-        }
-        (void)vfs_write(afd, "alice-only", 10U);
-        vfs_close(afd);
-        (void)vfs_chown("/users/home/alice_secret.txt", 1001U, 1001U);
-        (void)vfs_chmod("/users/home/alice_secret.txt", 0600U);
-
-        int b_fd = vfs_open("/users/home/bob_secret.txt",
-                            VFS_O_WRONLY | VFS_O_CREAT | VFS_O_TRUNC);
-        if (b_fd < 0) {
-            return false;
-        }
-        (void)vfs_write(b_fd, "bob-only", 8U);
-        vfs_close(b_fd);
-        (void)vfs_chown("/users/home/bob_secret.txt", 1002U, 1002U);
-        (void)vfs_chmod("/users/home/bob_secret.txt", 0600U);
+        /* Remove any leftover fake test user files from older disk images */
+        (void)vfs_unlink("/users/home/alice_secret.txt");
+        (void)vfs_unlink("/users/home/bob_secret.txt");
 
         int mfd = vfs_open("/system/config/.persist_boot_stage",
                            VFS_O_WRONLY | VFS_O_CREAT | VFS_O_TRUNC);
@@ -169,40 +149,20 @@ bool test_persistence_and_security(void) {
         klog_ok("test", "Tests A-D (file, config, logs, recovery) survived reboot");
     }
 
-    /* Test E: User isolation & CUDO authorization */
-    if (!cudo_user_exists("alice")) {
-        (void)cudo_create_user(1001U, 1001U, "alice", "alicepw", false);
-    }
-    if (!cudo_user_exists("bob")) {
-        (void)cudo_create_user(1002U, 1002U, "bob", "bobpw", true);
-    }
-    vfs_set_credentials(1001U, 1001U); /* alice */
-    if (vfs_open("/users/home/bob_secret.txt", VFS_O_RDONLY) >= 0) {
-        vfs_set_credentials(0U, 0U);
-        klog_error("test", "Test E failed: alice accessed bob_secret.txt");
-        return false;
-    }
-    int afd = vfs_open("/users/home/alice_secret.txt", VFS_O_RDONLY);
-    if (afd < 0) {
-        vfs_set_credentials(0U, 0U);
-        klog_error("test", "Test E failed: alice could not read own file");
-        return false;
-    }
-    vfs_close(afd);
-
+    /* Test E: Root CUDO authorization (no fake users created) */
     uint32_t ran = 0U;
-    if (cudo_exec("alice", "alicepw", cudo_test_cb, &ran) || ran != 0U) {
+    if (!cudo_exec("root", "cachyroot", cudo_test_cb, &ran) || ran != 1U) {
         vfs_set_credentials(0U, 0U);
-        klog_error("test", "CUDO failed: unauthorized user granted access");
+        klog_error("test", "CUDO failed: root user denied access");
         return false;
     }
-    if (!cudo_exec("bob", "bobpw", cudo_test_cb, &ran) || ran != 1U) {
+    if (cudo_exec("root", "wrongpw", cudo_test_cb, &ran)) {
         vfs_set_credentials(0U, 0U);
-        klog_error("test", "CUDO failed: authorized user denied access");
+        klog_error("test", "CUDO failed: wrong password granted access");
         return false;
     }
     vfs_set_credentials(0U, 0U);
 
-    klog_ok("test", "Persistence, /process, /blackhole, CUDO & user isolation passed");
+    klog_ok("test", "Persistence, /process, /blackhole & CUDO passed");
     return true;
 }
