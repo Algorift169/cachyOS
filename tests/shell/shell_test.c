@@ -10,20 +10,23 @@ bool test_shell_console(void) {
     shell_init();
 
     /* Test 1: Default directory */
-    if (strcmp(shell_get_cwd(), "/user/home/Desktop") != 0) {
+    if (strcmp(shell_get_cwd(), "/users/home/Desktop") != 0) {
         klog_error("test", "Shell Test 1 failed: cwd='%s'", shell_get_cwd());
         return false;
     }
 
-    /* Test 2: ls */
-    if (!shell_execute_line("ls")) {
-        klog_error("test", "Shell Test 2 failed: ls");
+    /* Test 2: ls current directory */
+    if (!shell_execute_line("ls") || !shell_execute_line("ls .") ||
+        !shell_execute_line("tree .")) {
+        klog_error("test", "Shell Test 2 failed: ls/ tree current directory");
         return false;
     }
 
-    /* Test 3: cd .. */
-    if (!shell_execute_line("cd ..") ||
-        strcmp(shell_get_cwd(), "/user/home") != 0) {
+    /* Test 3: cd . and cd .. */
+    if (!shell_execute_line("cd .") ||
+        strcmp(shell_get_cwd(), "/users/home/Desktop") != 0 ||
+        !shell_execute_line("cd ..") ||
+        strcmp(shell_get_cwd(), "/users/home") != 0) {
         klog_error("test", "Shell Test 3 failed: cd .. -> '%s'",
                    shell_get_cwd());
         return false;
@@ -83,8 +86,16 @@ bool test_shell_console(void) {
         return false;
     }
 
+    /* Test 6 compatibility: cd v.. goes to the parent directory. */
+    if (!shell_execute_line("cd /users/home/Desktop") ||
+        !shell_execute_line("cd v..") ||
+        strcmp(shell_get_cwd(), "/users/home") != 0) {
+        klog_error("test", "Shell Test compatibility failed: cd v..");
+        return false;
+    }
+
     /* Reset cwd back to default */
-    (void)shell_execute_line("cd /user/home/Desktop");
+    (void)shell_execute_line("cd /users/home/Desktop");
     console_render_all();
 
     klog_ok("test", "Shell console (ls, cd, print, tree, /user alias) passed");

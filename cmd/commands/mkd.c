@@ -11,7 +11,7 @@ static void print_mkd_help(void) {
     console_write("Relative paths are resolved from the current working directory;\n");
     console_write("absolute paths begin at /. Existing directories are errors unless -p.\n\n");
     console_write("OPTIONS:\n  -p          Create missing parent directories; accept existing directories\n  -v          Print a success line for each newly created directory\n  --help      Display this help\n\n");
-    console_write("EXAMPLES:\n  mkd Projects Documents Downloads\n  mkd -pv Projects/CachyOS/src\n  mkd /user/home/Desktop/Archive\n\n");
+    console_write("EXAMPLES:\n  mkd Projects Documents Downloads\n  mkd -pv Projects/CachyOS/src\n  mkd /users/home/Desktop/Archive\n\n");
     console_write("NOTES:\n  Creation uses VFS permissions and the mounted persistent filesystem.\n");
 }
 

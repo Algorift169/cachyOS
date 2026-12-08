@@ -9,8 +9,9 @@
 #define SHELL_MAX_ARGS    40U
 #define SHELL_MAX_PATH    256U
 #define SHELL_HISTORY_MAX 16U
-#define SHELL_DEFAULT_CWD "/user/home/Desktop"
-#define SHELL_HOME_DIR    "/user/home"
+#define SHELL_MAX_NAME    64U
+#define SHELL_DEFAULT_CWD "/users/home/Desktop"
+#define SHELL_HOME_DIR    "/users/home"
 
 void shell_init(void);
 void shell_poll(void);

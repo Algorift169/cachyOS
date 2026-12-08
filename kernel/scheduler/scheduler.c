@@ -11,6 +11,7 @@ static const sched_policy_t *g_policy = NULL;
 static uint32_t g_quantum = SCHED_DEFAULT_QUANTUM;
 static bool g_sched_enabled = false;
 static volatile bool g_in_scheduler = false;
+static volatile bool g_preempt_pending = false;
 static pcb_t *g_idle_proc = NULL;
 static pcb_t *g_monitor_proc = NULL;
 static uint64_t g_monitor_wake_tick = 0ULL;
@@ -239,6 +240,40 @@ void scheduler_remove_process(pcb_t *proc) {
     cpu_irq_restore(flags);
 }
 
+void scheduler_preemption_point(void) {
+    if (!g_sched_enabled || g_in_scheduler || g_policy == NULL ||
+        !g_preempt_pending) {
+        return;
+    }
+
+    uint32_t flags = cpu_irq_save();
+    g_preempt_pending = false;
+    pcb_t *cur = process_get_current();
+    uint32_t rq_count = ready_queue_size(&g_rq);
+    pcb_t *next = NULL;
+
+    if (cur != NULL && cur->is_idle) {
+        next = g_policy->select_next(&g_rq);
+    } else {
+        for (uint32_t i = 0; i < rq_count; i++) {
+            pcb_t *candidate = ready_queue_get_at(&g_rq, i);
+            if (candidate != NULL && g_policy->should_preempt(cur, candidate,
+                                                               cur->quantum_remaining)) {
+                next = candidate;
+                break;
+            }
+        }
+        if (next == NULL && cur != NULL && cur->quantum_remaining == 0U) {
+            next = g_policy->select_next(&g_rq);
+        }
+    }
+
+    if (next != NULL && next != cur) {
+        dispatch_switch(next, !cur->is_idle);
+    }
+    cpu_irq_restore(flags);
+}
+
 void scheduler_on_tick(uint64_t ticks) {
     (void)ticks;
     if (!g_sched_enabled || g_in_scheduler || g_policy == NULL) {
@@ -304,10 +339,7 @@ void scheduler_on_tick(uint64_t ticks) {
     }
 
     if (need_preempt) {
-        pcb_t *next = g_policy->select_next(&g_rq);
-        if (next != NULL && next != cur) {
-            dispatch_switch(next, !cur->is_idle);
-        }
+        g_preempt_pending = true;
     }
 }
 

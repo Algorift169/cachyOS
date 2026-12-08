@@ -65,6 +65,7 @@ void scheduler_remove_process(pcb_t *proc);
 void scheduler_schedule(void);
 void scheduler_yield(void);
 void scheduler_on_tick(uint64_t ticks);
+void scheduler_preemption_point(void);
 void scheduler_on_process_terminated(const pcb_t *proc);
 
 const ready_queue_t *scheduler_get_ready_queue(void);

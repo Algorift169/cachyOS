@@ -62,10 +62,10 @@ bool shell_resolve_path(const char *input, char *out, size_t out_size) {
         }
     }
 
-    /* Normalize '.', '..', and duplicate slashes */
-    char *segs[32];
+    /* Normalize '.', '..', and duplicate slashes without modifying raw. */
+    char segs[32][SHELL_MAX_NAME];
     int nsegs = 0;
-    char *p = raw;
+    const char *p = raw;
     while (*p != '\0') {
         while (*p == '/') {
             p++;
@@ -73,22 +73,26 @@ bool shell_resolve_path(const char *input, char *out, size_t out_size) {
         if (*p == '\0') {
             break;
         }
-        char *start = p;
+        const char *start = p;
         while (*p != '\0' && *p != '/') {
             p++;
         }
-        if (*p == '/') {
-            *p = '\0';
-            p++;
-        }
-        if (strcmp(start, ".") == 0) {
+        size_t seg_len = (size_t)(p - start);
+        if (seg_len == 1U && start[0] == '.') {
             continue;
-        } else if (strcmp(start, "..") == 0) {
+        }
+        if (seg_len == 2U && start[0] == '.' && start[1] == '.') {
             if (nsegs > 0) {
                 nsegs--;
             }
-        } else if (nsegs < 32) {
-            segs[nsegs++] = start;
+            continue;
+        }
+        if (nsegs < 32 && seg_len < SHELL_MAX_NAME) {
+            memcpy(segs[nsegs], start, seg_len);
+            segs[nsegs][seg_len] = '\0';
+            nsegs++;
+        } else {
+            return false;
         }
     }
 

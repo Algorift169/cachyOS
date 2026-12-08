@@ -45,8 +45,11 @@ static inline void cpu_sti(void) {
     __asm__ volatile("sti");
 }
 
+void scheduler_preemption_point(void);
+
 static inline void cpu_hlt(void) {
     __asm__ volatile("hlt");
+    scheduler_preemption_point();
 }
 
 static inline uint64_t cpu_read_eflags(void) {

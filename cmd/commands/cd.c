@@ -23,9 +23,33 @@ bool cmd_cd(int argc, char *argv[]) {
     }
 
     char path[SHELL_MAX_PATH];
-    if (go_home || !target) target = SHELL_HOME_DIR;
+    if (go_home || !target) {
+        target = SHELL_HOME_DIR;
+    } else if (strcmp(target, "v..") == 0) {
+        target = "..";
+    }
 
-    if (!shell_resolve_path(target, path, sizeof(path))) {
+    if (strcmp(target, ".") == 0) {
+        strncpy(path, shell_cwd, sizeof(path) - 1U);
+        path[sizeof(path) - 1U] = '\0';
+    } else if (strcmp(target, "..") == 0) {
+        if (strcmp(shell_cwd, "/") == 0) {
+            strncpy(path, "/", sizeof(path) - 1U);
+            path[sizeof(path) - 1U] = '\0';
+        } else {
+            char parent[SHELL_MAX_PATH];
+            strncpy(parent, shell_cwd, sizeof(parent) - 1U);
+            parent[sizeof(parent) - 1U] = '\0';
+            char *slash = strrchr(parent, '/');
+            if (slash == parent) {
+                strcpy(parent, "/");
+            } else if (slash != NULL) {
+                *slash = '\0';
+            }
+            strncpy(path, parent, sizeof(path) - 1U);
+            path[sizeof(path) - 1U] = '\0';
+        }
+    } else if (!shell_resolve_path(target, path, sizeof(path))) {
         console_printf("cd: invalid path '%s'\n", target);
         return false;
     }
