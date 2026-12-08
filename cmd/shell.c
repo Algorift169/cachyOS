@@ -113,9 +113,18 @@ bool shell_resolve_path(const char *input, char *out, size_t out_size) {
 }
 
 bool shell_execute_line(const char *line) {
-    char buf[SHELL_MAX_INPUT];
+    char raw_buf[SHELL_MAX_INPUT];
+    char *raw_argv[SHELL_MAX_ARGS];
+    int raw_argc = shell_parse_line(line, raw_buf, sizeof(raw_buf), raw_argv,
+                                    SHELL_MAX_ARGS);
+    if (raw_argc == 0) {
+        return true;
+    }
+
+    char buf[SHELL_MAX_INPUT * 2U];
     char *argv[SHELL_MAX_ARGS];
-    int argc = shell_parse_line(line, buf, sizeof(buf), argv, SHELL_MAX_ARGS);
+    int argc = shell_normalize_options(raw_argc, raw_argv, buf, sizeof(buf),
+                                       argv, SHELL_MAX_ARGS);
     if (argc == 0) {
         return true;
     }

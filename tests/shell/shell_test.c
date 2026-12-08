@@ -56,6 +56,33 @@ bool test_shell_console(void) {
         return false;
     }
 
+    /* Test 8: Option syntax normalization (--opt1<val 1> -opt2<val2> -opt3<>) */
+    char raw_buf[SHELL_MAX_INPUT];
+    char *raw_argv[SHELL_MAX_ARGS];
+    int raw_argc = shell_parse_line(
+        "cmd --opt1<value for opt 1> -opt2<val2> -opt3<>", raw_buf,
+        sizeof(raw_buf), raw_argv, SHELL_MAX_ARGS);
+    char norm_buf[SHELL_MAX_INPUT * 2U];
+    char *norm_argv[SHELL_MAX_ARGS];
+    int norm_argc = shell_normalize_options(raw_argc, raw_argv, norm_buf,
+                                            sizeof(norm_buf), norm_argv,
+                                            SHELL_MAX_ARGS);
+    if (norm_argc != 6 || strcmp(norm_argv[0], "cmd") != 0 ||
+        strcmp(norm_argv[1], "--opt1") != 0 ||
+        strcmp(norm_argv[2], "value for opt 1") != 0 ||
+        strcmp(norm_argv[3], "--opt2") != 0 ||
+        strcmp(norm_argv[4], "val2") != 0 ||
+        strcmp(norm_argv[5], "--opt3") != 0) {
+        klog_error("test", "Shell Test 8 failed: option normalization");
+        return false;
+    }
+
+    if (!shell_execute_line("pg map --limit<2>-verbose<>") &&
+        !shell_execute_line("pg map --limit<2>")) {
+        klog_error("test", "Shell Test 9 failed: pg map --limit<2>");
+        return false;
+    }
+
     /* Reset cwd back to default */
     (void)shell_execute_line("cd /user/home/Desktop");
     console_render_all();

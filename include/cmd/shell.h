@@ -20,6 +20,9 @@ bool shell_resolve_path(const char *input, char *out, size_t out_size);
 
 int shell_parse_line(const char *line, char *buf, size_t buf_size,
                      char *argv[], int max_args);
+int shell_normalize_options(int argc, char *argv[], char *out_buf,
+                            size_t out_buf_size, char *out_argv[],
+                            int max_args);
 bool shell_arg_was_quoted(int index);
 bool shell_is_opt(const char *arg);
 bool shell_opt_has(const char *arg, const char *opt);
