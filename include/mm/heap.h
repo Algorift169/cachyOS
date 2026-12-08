@@ -5,11 +5,12 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define KERNEL_HEAP_START        0x10000000U
-#define KERNEL_HEAP_INITIAL_SIZE (1024U * 1024U)        /* 1 MiB */
-#define KERNEL_HEAP_MAX_SIZE     (16U * 1024U * 1024U)  /* 16 MiB */
+#define KERNEL_HEAP_START 0x10000000U
+#define KERNEL_HEAP_INITIAL_SIZE (1024U * 1024U)   /* 1 MiB */
+#define KERNEL_HEAP_MAX_SIZE (16U * 1024U * 1024U) /* 16 MiB */
 
-typedef struct {
+typedef struct
+{
     size_t total_bytes;
     size_t used_bytes;
     size_t free_bytes;

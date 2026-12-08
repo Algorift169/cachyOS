@@ -7,7 +7,8 @@
 
 #define READY_QUEUE_CAPACITY PROCESS_MAX_PROCS
 
-typedef struct {
+typedef struct
+{
     pcb_t *items[READY_QUEUE_CAPACITY];
     uint32_t count;
 } ready_queue_t;

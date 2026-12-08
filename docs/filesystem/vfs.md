@@ -15,4 +15,6 @@ The VFS decouples filesystem-independent kernel and syscall operations from conc
 ## Filesystems
 
 - **CFS (`fs/cfs/cfs.c`)**: Mounted at `/` on `hda` when an ATA disk is present.
+- **Authentication records**: Persisted under `/system/services/auth` and read only through the authentication storage layer, never directly through ATA.
+- **Credential context**: VFS operations use root/guest UID and GID credentials established by the active session. CUDO is required for protected administrative operations.
 - **RAMFS (`fs/ramfs/ramfs.c`)**: Mounted at `/ram` (or `/` as fallback when no disk is attached).

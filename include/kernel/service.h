@@ -6,9 +6,10 @@
 #include <stdint.h>
 
 #define SERVICE_MAX_COUNT 16U
-#define SERVICE_NAME_MAX  24U
+#define SERVICE_NAME_MAX 24U
 
-typedef enum {
+typedef enum
+{
     SVC_STOPPED = 0,
     SVC_STARTING = 1,
     SVC_RUNNING = 2,
@@ -17,7 +18,8 @@ typedef enum {
     SVC_FAILED = 5,
 } service_state_t;
 
-typedef struct {
+typedef struct
+{
     char name[SERVICE_NAME_MAX];
     char proc_name[PROCESS_NAME_MAX];
     char description[48];
@@ -35,23 +37,24 @@ typedef struct {
     const char *dep_name;
 } service_t;
 
-typedef struct {
+typedef struct
+{
     uint64_t discard_ops;
     uint64_t discard_bytes;
     bool interface_ok;
 } blackhole_stats_t;
 
-typedef struct {
+typedef struct
+{
     uint64_t io_requests;
     uint64_t io_errors;
     uint64_t kbd_events;
 } io_stats_t;
 
 void services_init(void);
-bool services_register(const char *name, const char *proc_name,
-                       const char *desc, uint32_t priority,
-                       proc_entry_t entry, const char *dep_name,
-                       bool enabled, bool restart_on_fail);
+bool services_register(const char *name, const char *proc_name, const char *desc, uint32_t priority,
+                       proc_entry_t entry, const char *dep_name, bool enabled,
+                       bool restart_on_fail);
 bool services_start(const char *name);
 bool services_stop(const char *name);
 bool services_restart(const char *name);

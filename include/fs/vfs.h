@@ -5,23 +5,23 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define VFS_MAX_NAME      64
-#define VFS_MAX_PATH      256
-#define VFS_MAX_FS_TYPES  8
-#define VFS_MAX_MOUNTS    8
-#define VFS_MAX_FDS       64
+#define VFS_MAX_NAME 64
+#define VFS_MAX_PATH 256
+#define VFS_MAX_FS_TYPES 8
+#define VFS_MAX_MOUNTS 8
+#define VFS_MAX_FDS 64
 
 /* Node types */
 #define VFS_TYPE_FILE 1U
-#define VFS_TYPE_DIR  2U
-#define VFS_TYPE_DEV  3U
+#define VFS_TYPE_DIR 2U
+#define VFS_TYPE_DEV 3U
 
 /* Open flags */
 #define VFS_O_RDONLY 0x0001U
 #define VFS_O_WRONLY 0x0002U
-#define VFS_O_RDWR   0x0003U
-#define VFS_O_CREAT  0x0100U
-#define VFS_O_TRUNC  0x0200U
+#define VFS_O_RDWR 0x0003U
+#define VFS_O_CREAT 0x0100U
+#define VFS_O_TRUNC 0x0200U
 #define VFS_O_APPEND 0x0400U
 
 /* Seek whence */
@@ -31,7 +31,8 @@
 
 typedef struct vfs_node vfs_node_t;
 
-typedef struct {
+typedef struct
+{
     uint32_t inode;
     uint32_t type;
     uint32_t size;
@@ -41,19 +42,19 @@ typedef struct {
     uint32_t blocks;
 } vfs_stat_t;
 
-typedef struct {
+typedef struct
+{
     char name[VFS_MAX_NAME];
     uint32_t inode;
     uint32_t type;
 } vfs_dirent_t;
 
-typedef struct {
+typedef struct
+{
     bool (*open)(vfs_node_t *node, uint32_t flags);
     void (*close)(vfs_node_t *node);
-    int32_t (*read)(vfs_node_t *node, uint32_t offset, uint32_t size,
-                    void *buf);
-    int32_t (*write)(vfs_node_t *node, uint32_t offset, uint32_t size,
-                     const void *buf);
+    int32_t (*read)(vfs_node_t *node, uint32_t offset, uint32_t size, void *buf);
+    int32_t (*write)(vfs_node_t *node, uint32_t offset, uint32_t size, const void *buf);
     bool (*readdir)(vfs_node_t *node, uint32_t index, vfs_dirent_t *out);
     vfs_node_t *(*finddir)(vfs_node_t *node, const char *name);
     vfs_node_t *(*create)(vfs_node_t *dir, const char *name, uint32_t type);
@@ -65,7 +66,8 @@ typedef struct {
     bool (*sync)(vfs_node_t *node);
 } vfs_node_ops_t;
 
-struct vfs_node {
+struct vfs_node
+{
     char name[VFS_MAX_NAME];
     uint32_t inode;
     uint32_t type;
@@ -79,7 +81,8 @@ struct vfs_node {
     uint32_t refcount;
 };
 
-typedef struct {
+typedef struct
+{
     const char *name;
     bool (*mount)(blkdev_t *dev, vfs_node_t **root_out);
     void (*unmount)(vfs_node_t *root);

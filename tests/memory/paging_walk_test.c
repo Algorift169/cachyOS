@@ -2,7 +2,8 @@
 #include "kernel/panic.h"
 #include "mm/paging_inspect.h"
 
-bool test_paging_walk(void) {
+bool test_paging_walk(void)
+{
     paging_walk_result_t r;
 
     /* Valid 4 KiB kernel mapping with offset */

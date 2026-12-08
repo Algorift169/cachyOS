@@ -6,8 +6,8 @@
 #include "lib/format.h"
 #include <stdarg.h>
 
-__attribute__((noreturn))
-void kernel_panic(const char *file, uint32_t line, const char *fmt, ...) {
+__attribute__((noreturn)) void kernel_panic(const char *file, uint32_t line, const char *fmt, ...)
+{
     cpu_cli();
 
     char msg[512];
@@ -29,7 +29,8 @@ void kernel_panic(const char *file, uint32_t line, const char *fmt, ...) {
     serial_printf("Reason  : %s\n", msg);
     serial_write("System halted.\n");
 
-    for (;;) {
+    for (;;)
+    {
         cpu_cli();
         cpu_hlt();
     }

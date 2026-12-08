@@ -4,11 +4,13 @@
 
 static bool serial_ready = false;
 
-static bool serial_is_transmit_empty(void) {
+static bool serial_is_transmit_empty(void)
+{
     return (inb(SERIAL_COM1_PORT + 5) & 0x20) != 0;
 }
 
-bool serial_init(void) {
+bool serial_init(void)
+{
     outb(SERIAL_COM1_PORT + 1, 0x00); /* Disable all interrupts */
     outb(SERIAL_COM1_PORT + 3, 0x80); /* Enable DLAB (set baud rate divisor) */
     outb(SERIAL_COM1_PORT + 0, 0x03); /* Set divisor to 3 (38400 baud) low */
@@ -21,7 +23,8 @@ bool serial_init(void) {
     outb(SERIAL_COM1_PORT + 4, 0x1E); /* Set in loopback mode */
     outb(SERIAL_COM1_PORT + 0, 0xAE); /* Test byte */
 
-    if (inb(SERIAL_COM1_PORT + 0) != 0xAE) {
+    if (inb(SERIAL_COM1_PORT + 0) != 0xAE)
+    {
         serial_ready = false;
         return false;
     }
@@ -32,40 +35,53 @@ bool serial_init(void) {
     return true;
 }
 
-void serial_putchar(char c) {
-    if (!serial_ready) {
+void serial_putchar(char c)
+{
+    if (!serial_ready)
+    {
         return;
     }
-    if (c == '\n') {
-        while (!serial_is_transmit_empty()) {
+    if (c == '\n')
+    {
+        while (!serial_is_transmit_empty())
+        {
         }
         outb(SERIAL_COM1_PORT, '\r');
     }
-    while (!serial_is_transmit_empty()) {
+    while (!serial_is_transmit_empty())
+    {
     }
     outb(SERIAL_COM1_PORT, (uint8_t)c);
 }
 
-void serial_write(const char *str) {
-    if (!serial_ready || str == NULL) {
+void serial_write(const char *str)
+{
+    if (!serial_ready || str == NULL)
+    {
         return;
     }
-    while (*str != '\0') {
+    while (*str != '\0')
+    {
         serial_putchar(*str++);
     }
 }
 
-void serial_write_len(const char *str, size_t len) {
-    if (!serial_ready || str == NULL) {
+void serial_write_len(const char *str, size_t len)
+{
+    if (!serial_ready || str == NULL)
+    {
         return;
     }
-    for (size_t i = 0; i < len; i++) {
+    for (size_t i = 0; i < len; i++)
+    {
         serial_putchar(str[i]);
     }
 }
 
-void serial_vprintf(const char *fmt, va_list ap) {
-    if (!serial_ready) {
+void serial_vprintf(const char *fmt, va_list ap)
+{
+    if (!serial_ready)
+    {
         return;
     }
     char buf[512];
@@ -73,8 +89,10 @@ void serial_vprintf(const char *fmt, va_list ap) {
     serial_write(buf);
 }
 
-void serial_printf(const char *fmt, ...) {
-    if (!serial_ready) {
+void serial_printf(const char *fmt, ...)
+{
+    if (!serial_ready)
+    {
         return;
     }
     va_list ap;

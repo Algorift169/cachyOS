@@ -6,14 +6,14 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define CONSOLE_LEFT_COLS   54U
-#define CONSOLE_MAX_COLS    VGA_WIDTH
-#define CONSOLE_SEP_COL     54U
-#define CONSOLE_RIGHT_COL   55U
-#define CONSOLE_RIGHT_COLS  25U
-#define CONSOLE_ROWS        25U
-#define CONSOLE_BODY_ROWS   24U
-#define CONSOLE_SCROLLBACK  256U
+#define CONSOLE_LEFT_COLS 54U
+#define CONSOLE_MAX_COLS VGA_WIDTH
+#define CONSOLE_SEP_COL 54U
+#define CONSOLE_RIGHT_COL 55U
+#define CONSOLE_RIGHT_COLS 25U
+#define CONSOLE_ROWS 25U
+#define CONSOLE_BODY_ROWS 24U
+#define CONSOLE_SCROLLBACK 256U
 
 void console_init(void);
 void console_clear_left(void);

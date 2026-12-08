@@ -3,10 +3,14 @@
 #include "drivers/blkdev.h"
 #include "kernel/service.h"
 
-bool cmd_devinfo(int argc, char *argv[]) {
-    for (int i = 1; i < argc; i++) {
-        if (shell_opt_has(argv[i], "help")) {
-            console_write("devinfo - show block devices\nUsage: devinfo [--help]\nOptions:\n  --help  Show this help\n");
+bool cmd_devinfo(int argc, char *argv[])
+{
+    for (int i = 1; i < argc; i++)
+    {
+        if (shell_opt_has(argv[i], "help"))
+        {
+            console_write("devinfo - show block devices\nUsage: devinfo [--help]\nOptions:\n  "
+                          "--help  Show this help\n");
             return true;
         }
     }
@@ -21,7 +25,6 @@ bool cmd_devinfo(int argc, char *argv[]) {
     console_write("  ps2_kbd : PS/2 Keyboard IRQ1 (online)\n");
     console_write("  pit     : 8254 PIT 100 Hz IRQ0 (online)\n");
     console_write("  vga     : VGA Text Mode 80x25 (online)\n");
-    console_printf("  net0    : %s\n",
-                   netd_is_available() ? "online" : "unavailable (no NIC)");
+    console_printf("  net0    : %s\n", netd_is_available() ? "online" : "unavailable (no NIC)");
     return true;
 }

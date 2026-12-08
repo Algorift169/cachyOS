@@ -5,14 +5,14 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define VMM_PRESENT      0x001ULL
-#define VMM_WRITABLE     0x002ULL
-#define VMM_USER         0x004ULL
+#define VMM_PRESENT 0x001ULL
+#define VMM_WRITABLE 0x002ULL
+#define VMM_USER 0x004ULL
 #define VMM_WRITETHROUGH 0x008ULL
-#define VMM_NOCACHE      0x010ULL
+#define VMM_NOCACHE 0x010ULL
 
 #define VMM_ENTRIES_PER_TABLE 512U
-#define VMM_ADDR_MASK         0x000FFFFFFFFFF000ULL
+#define VMM_ADDR_MASK 0x000FFFFFFFFFF000ULL
 
 bool vmm_init(void);
 bool vmm_map_page(uint64_t virt, uint64_t phys, uint64_t flags);

@@ -1,49 +1,57 @@
 #include "arch/x86/mm/paging_arch.h"
 
-static inline void cpuid(uint32_t leaf, uint32_t subleaf,
-                         uint32_t *eax, uint32_t *ebx,
-                         uint32_t *ecx, uint32_t *edx) {
+static inline void cpuid(uint32_t leaf, uint32_t subleaf, uint32_t *eax, uint32_t *ebx,
+                         uint32_t *ecx, uint32_t *edx)
+{
     __asm__ volatile("cpuid"
                      : "=a"(*eax), "=b"(*ebx), "=c"(*ecx), "=d"(*edx)
                      : "a"(leaf), "c"(subleaf));
 }
 
-static inline uint64_t rdmsr(uint32_t msr) {
+static inline uint64_t rdmsr(uint32_t msr)
+{
     uint32_t low, high;
     __asm__ volatile("rdmsr" : "=a"(low), "=d"(high) : "c"(msr));
     return ((uint64_t)high << 32) | (uint64_t)low;
 }
 
-uint64_t paging_arch_read_cr0(void) {
+uint64_t paging_arch_read_cr0(void)
+{
     uint64_t val;
     __asm__ volatile("mov %%cr0, %0" : "=r"(val));
     return val;
 }
 
-uint64_t paging_arch_read_cr2(void) {
+uint64_t paging_arch_read_cr2(void)
+{
     uint64_t val;
     __asm__ volatile("mov %%cr2, %0" : "=r"(val));
     return val;
 }
 
-uint64_t paging_arch_read_cr3(void) {
+uint64_t paging_arch_read_cr3(void)
+{
     uint64_t val;
     __asm__ volatile("mov %%cr3, %0" : "=r"(val));
     return val;
 }
 
-uint64_t paging_arch_read_cr4(void) {
+uint64_t paging_arch_read_cr4(void)
+{
     uint64_t val;
     __asm__ volatile("mov %%cr4, %0" : "=r"(val));
     return val;
 }
 
-uint64_t paging_arch_read_efer(void) {
+uint64_t paging_arch_read_efer(void)
+{
     return rdmsr(X86_MSR_EFER);
 }
 
-void paging_arch_query(paging_arch_info_t *info) {
-    if (!info) {
+void paging_arch_query(paging_arch_info_t *info)
+{
+    if (!info)
+    {
         return;
     }
 
@@ -76,13 +84,16 @@ void paging_arch_query(paging_arch_info_t *info) {
     /* CPUID leaf 0x07, subleaf 0: SMEP (EBX[7]), SMAP (EBX[20]), LA57 (ECX[16]), PKE (ECX[3]) */
     uint32_t max_leaf = 0;
     cpuid(0x00U, 0U, &max_leaf, &ebx, &ecx, &edx);
-    if (max_leaf >= 0x07U) {
+    if (max_leaf >= 0x07U)
+    {
         cpuid(0x07U, 0U, &eax, &ebx, &ecx, &edx);
         info->smep_supported = (ebx & (1U << 7)) != 0U;
         info->smap_supported = (ebx & (1U << 20)) != 0U;
         info->la57_supported = (ecx & (1U << 16)) != 0U;
         info->pke_supported = (ecx & (1U << 3)) != 0U;
-    } else {
+    }
+    else
+    {
         info->smep_supported = false;
         info->smap_supported = false;
         info->la57_supported = false;
@@ -96,57 +107,74 @@ void paging_arch_query(paging_arch_info_t *info) {
     /* 2 MiB pages are always supported in x86_64 long mode */
     info->huge_2m_supported = true;
 
-    if (max_ext_leaf >= 0x80000001U) {
+    if (max_ext_leaf >= 0x80000001U)
+    {
         cpuid(0x80000001U, 0U, &eax, &ebx, &ecx, &edx);
         info->nx_supported = (edx & (1U << 20)) != 0U;
         info->huge_1g_supported = (edx & (1U << 26)) != 0U;
-    } else {
+    }
+    else
+    {
         info->nx_supported = false;
         info->huge_1g_supported = false;
     }
 
-    if (max_ext_leaf >= 0x80000008U) {
+    if (max_ext_leaf >= 0x80000008U)
+    {
         cpuid(0x80000008U, 0U, &eax, &ebx, &ecx, &edx);
         info->phys_addr_bits = (uint8_t)(eax & 0xFFU);
         info->virt_addr_bits = (uint8_t)((eax >> 8) & 0xFFU);
-    } else {
+    }
+    else
+    {
         info->phys_addr_bits = 36U;
         info->virt_addr_bits = 48U;
     }
 
-    if (info->phys_addr_bits == 0U || info->phys_addr_bits > 52U) {
+    if (info->phys_addr_bits == 0U || info->phys_addr_bits > 52U)
+    {
         info->phys_addr_bits = 40U;
     }
-    if (info->virt_addr_bits == 0U || info->virt_addr_bits > 57U) {
+    if (info->virt_addr_bits == 0U || info->virt_addr_bits > 57U)
+    {
         info->virt_addr_bits = info->la57_enabled ? 57U : 48U;
     }
 
-    if (info->pcide_enabled) {
+    if (info->pcide_enabled)
+    {
         info->cr3_pcid = (uint16_t)(info->cr3 & 0xFFFULL);
         info->cr3_root_phys = info->cr3 & 0x000FFFFFFFFFF000ULL;
-    } else {
+    }
+    else
+    {
         info->cr3_pcid = 0U;
         info->cr3_root_phys = info->cr3 & 0x000FFFFFFFFFF000ULL;
     }
 }
 
-bool paging_arch_is_canonical(uint64_t virt, uint8_t virt_bits) {
-    if (virt_bits >= 64U) {
+bool paging_arch_is_canonical(uint64_t virt, uint8_t virt_bits)
+{
+    if (virt_bits >= 64U)
+    {
         return true;
     }
     uint64_t sign_bit = 1ULL << (virt_bits - 1U);
     uint64_t mask = ~(sign_bit - 1ULL);
-    if ((virt & sign_bit) != 0ULL) {
+    if ((virt & sign_bit) != 0ULL)
+    {
         return (virt & mask) == mask;
     }
     return (virt & mask) == 0ULL;
 }
 
-uint64_t paging_arch_phys_mask(uint8_t phys_bits) {
-    if (phys_bits >= 52U) {
+uint64_t paging_arch_phys_mask(uint8_t phys_bits)
+{
+    if (phys_bits >= 52U)
+    {
         return 0x000FFFFFFFFFF000ULL;
     }
-    if (phys_bits <= 12U) {
+    if (phys_bits <= 12U)
+    {
         return 0ULL;
     }
     return ((1ULL << phys_bits) - 1ULL) & ~0xFFFULL;

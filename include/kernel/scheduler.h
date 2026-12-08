@@ -8,10 +8,11 @@
 #include <stdint.h>
 
 #define SCHED_DEFAULT_QUANTUM 5U
-#define SCHED_GANTT_MAX       64U
+#define SCHED_GANTT_MAX 64U
 #define SCHED_AGING_THRESHOLD 20U
 
-typedef enum {
+typedef enum
+{
     SCHED_POLICY_SJF = 0,
     SCHED_POLICY_SRTF = 1,
     SCHED_POLICY_RR = 2,
@@ -19,7 +20,8 @@ typedef enum {
     SCHED_POLICY_PRIORITY_P = 4,
 } sched_policy_id_t;
 
-typedef struct {
+typedef struct
+{
     sched_policy_id_t id;
     const char *name;
     bool preemptive;
@@ -28,7 +30,8 @@ typedef struct {
                            uint32_t quantum_remaining);
 } sched_policy_t;
 
-typedef struct {
+typedef struct
+{
     uint32_t pid;
     char name[PROCESS_NAME_MAX];
     uint64_t start_tick;
@@ -36,7 +39,8 @@ typedef struct {
     sched_policy_id_t policy;
 } sched_gantt_entry_t;
 
-typedef struct {
+typedef struct
+{
     uint64_t total_ticks;
     uint64_t idle_ticks;
     uint64_t busy_ticks;
@@ -76,9 +80,8 @@ void scheduler_clear_monitor_wakeup(void);
 /* Statistics & Gantt timeline (kernel/scheduler/scheduler_stats.c) */
 void sched_stats_reset(void);
 void sched_stats_record_tick(bool is_idle);
-void sched_stats_record_switch(uint32_t next_pid, const char *name,
-                               sched_policy_id_t policy, uint64_t tick,
-                               bool is_preemption);
+void sched_stats_record_switch(uint32_t next_pid, const char *name, sched_policy_id_t policy,
+                               uint64_t tick, bool is_preemption);
 void sched_stats_record_completion(const pcb_t *proc);
 void scheduler_get_stats(sched_stats_t *out);
 uint32_t scheduler_get_gantt(sched_gantt_entry_t *out, uint32_t max_entries);

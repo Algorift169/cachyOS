@@ -1,7 +1,7 @@
-#include "kernel/tests.h"
 #include "drivers/timer.h"
 #include "kernel/log.h"
 #include "kernel/panic.h"
+#include "kernel/tests.h"
 #include "lib/string.h"
 #include "mm/heap.h"
 #include "mm/pmm.h"
@@ -13,14 +13,15 @@ extern bool test_paging_flags(void);
 extern bool test_paging_fault(void);
 extern bool test_paging_check(void);
 
-bool test_memory_subsystems(void) {
+bool test_memory_subsystems(void)
+{
     /* 1. Timer verification */
     uint64_t t0 = timer_get_ticks();
     timer_sleep_ms(50);
     uint64_t t1 = timer_get_ticks();
     KASSERT(t1 > t0);
-    klog_ok("test", "Timer ticks advancing (%llu -> %llu, uptime=%llu ms)",
-            t0, t1, timer_get_uptime_ms());
+    klog_ok("test", "Timer ticks advancing (%llu -> %llu, uptime=%llu ms)", t0, t1,
+            timer_get_uptime_ms());
 
     /* 2. PMM page allocation & deallocation */
     uint64_t free_before = pmm_get_free_memory();

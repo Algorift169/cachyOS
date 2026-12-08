@@ -2,10 +2,14 @@
 #include "console/console.h"
 #include "kernel/process.h"
 
-bool cmd_ps(int argc, char *argv[]) {
-    for (int i = 1; i < argc; i++) {
-        if (shell_opt_has(argv[i], "help")) {
-            console_write("ps - list running processes\nUsage: ps [--help]\nOptions:\n  --help  Show this help\n");
+bool cmd_ps(int argc, char *argv[])
+{
+    for (int i = 1; i < argc; i++)
+    {
+        if (shell_opt_has(argv[i], "help"))
+        {
+            console_write("ps - list running processes\nUsage: ps [--help]\nOptions:\n  --help  "
+                          "Show this help\n");
             return true;
         }
     }
@@ -19,14 +23,16 @@ bool cmd_ps(int argc, char *argv[]) {
     console_write("PID  PPID NAME         STATE   PR  TICKS  CSW\n");
     console_set_color(VGA_COLOR_LIGHT_GREY, VGA_COLOR_BLACK);
 
-    for (uint32_t i = 0; i < count; i++) {
+    for (uint32_t i = 0; i < count; i++)
+    {
         pcb_t *p = procs[i];
-        if (p->state == PROC_TERMINATED) {
+        if (p->state == PROC_TERMINATED)
+        {
             continue;
         }
-        console_printf("%-4u %-4u %-12s %-7s %-3u %-6u %u\n",
-                       p->pid, p->ppid, p->name, pcb_state_name(p->state),
-                       p->priority, p->executed_ticks, p->context_switches);
+        console_printf("%-4u %-4u %-12s %-7s %-3u %-6u %u\n", p->pid, p->ppid, p->name,
+                       pcb_state_name(p->state), p->priority, p->executed_ticks,
+                       p->context_switches);
     }
     return true;
 }

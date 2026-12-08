@@ -2,7 +2,8 @@
 #include "console/console.h"
 #include "lib/string.h"
 
-static void pg_print_help(void) {
+static void pg_print_help(void)
+{
     console_write("pg - x86_64 paging inspection and diagnostics\n");
     console_write("Usage: pg <subcommand> [options]\n\n");
     console_write("Subcommands & Options:\n");
@@ -26,51 +27,64 @@ static void pg_print_help(void) {
     console_write("      Show this help or help for a subcommand\n");
 }
 
-static bool pg_dispatch_subcommand(const char *sub, int sub_argc,
-                                   char *sub_argv[]) {
-    if (strcmp(sub, "status") == 0) {
+static bool pg_dispatch_subcommand(const char *sub, int sub_argc, char *sub_argv[])
+{
+    if (strcmp(sub, "status") == 0)
+    {
         return pg_cmd_status(sub_argc, sub_argv);
     }
-    if (strcmp(sub, "stats") == 0) {
+    if (strcmp(sub, "stats") == 0)
+    {
         return pg_cmd_stats(sub_argc, sub_argv);
     }
-    if (strcmp(sub, "map") == 0) {
+    if (strcmp(sub, "map") == 0)
+    {
         return pg_cmd_map(sub_argc, sub_argv);
     }
-    if (strcmp(sub, "walk") == 0) {
+    if (strcmp(sub, "walk") == 0)
+    {
         return pg_cmd_walk(sub_argc, sub_argv);
     }
-    if (strcmp(sub, "tables") == 0) {
+    if (strcmp(sub, "tables") == 0)
+    {
         return pg_cmd_tables(sub_argc, sub_argv);
     }
-    if (strcmp(sub, "faults") == 0) {
+    if (strcmp(sub, "faults") == 0)
+    {
         return pg_cmd_faults(sub_argc, sub_argv);
     }
-    if (strcmp(sub, "frames") == 0) {
+    if (strcmp(sub, "frames") == 0)
+    {
         return pg_cmd_frames(sub_argc, sub_argv);
     }
-    if (strcmp(sub, "check") == 0) {
+    if (strcmp(sub, "check") == 0)
+    {
         return pg_cmd_check(sub_argc, sub_argv);
     }
     return false;
 }
 
-bool cmd_pg(int argc, char *argv[]) {
-    if (argc < 2 || strcmp(argv[1], "--help") == 0 ||
-        strcmp(argv[1], "-h") == 0) {
+bool cmd_pg(int argc, char *argv[])
+{
+    if (argc < 2 || strcmp(argv[1], "--help") == 0 || strcmp(argv[1], "-h") == 0)
+    {
         pg_print_help();
         return true;
     }
 
-    if (strcmp(argv[1], "help") == 0) {
-        if (argc >= 3) {
+    if (strcmp(argv[1], "help") == 0)
+    {
+        if (argc >= 3)
+        {
             char help_flag[] = "--help";
             char *help_argv[3] = {argv[2], help_flag, (char *)0};
-            if (strcmp(argv[2], "help") == 0) {
+            if (strcmp(argv[2], "help") == 0)
+            {
                 pg_print_help();
                 return true;
             }
-            if (pg_dispatch_subcommand(argv[2], 2, help_argv)) {
+            if (pg_dispatch_subcommand(argv[2], 2, help_argv))
+            {
                 return true;
             }
             console_printf("pg: unknown subcommand '%s'\n", argv[2]);
@@ -82,10 +96,10 @@ bool cmd_pg(int argc, char *argv[]) {
     }
 
     const char *sub = argv[1];
-    if (strcmp(sub, "status") == 0 || strcmp(sub, "stats") == 0 ||
-        strcmp(sub, "map") == 0 || strcmp(sub, "walk") == 0 ||
-        strcmp(sub, "tables") == 0 || strcmp(sub, "faults") == 0 ||
-        strcmp(sub, "frames") == 0 || strcmp(sub, "check") == 0) {
+    if (strcmp(sub, "status") == 0 || strcmp(sub, "stats") == 0 || strcmp(sub, "map") == 0 ||
+        strcmp(sub, "walk") == 0 || strcmp(sub, "tables") == 0 || strcmp(sub, "faults") == 0 ||
+        strcmp(sub, "frames") == 0 || strcmp(sub, "check") == 0)
+    {
         return pg_dispatch_subcommand(sub, argc - 1, argv + 1);
     }
 

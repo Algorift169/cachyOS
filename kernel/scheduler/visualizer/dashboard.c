@@ -1,9 +1,10 @@
-#include "kernel/visualizer.h"
 #include "drivers/vga.h"
 #include "kernel/process.h"
 #include "kernel/scheduler.h"
+#include "kernel/visualizer.h"
 
-void visualizer_render_dashboard(void) {
+void visualizer_render_dashboard(void)
+{
     vga_clear();
     vga_set_cursor(0, 0);
     vga_set_color(VGA_COLOR_WHITE, VGA_COLOR_BLUE);

@@ -5,11 +5,12 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define VGA_WIDTH  80
+#define VGA_WIDTH 80
 #define VGA_HEIGHT 25
 #define VGA_MEMORY 0xB8000
 
-typedef enum {
+typedef enum
+{
     VGA_COLOR_BLACK = 0,
     VGA_COLOR_BLUE = 1,
     VGA_COLOR_GREEN = 2,
@@ -28,7 +29,8 @@ typedef enum {
     VGA_COLOR_WHITE = 15,
 } vga_color_t;
 
-static inline uint8_t vga_entry_color(vga_color_t fg, vga_color_t bg) {
+static inline uint8_t vga_entry_color(vga_color_t fg, vga_color_t bg)
+{
     return (uint8_t)fg | ((uint8_t)bg << 4);
 }
 

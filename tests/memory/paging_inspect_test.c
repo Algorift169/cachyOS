@@ -3,7 +3,8 @@
 #include "kernel/panic.h"
 #include "mm/paging_inspect.h"
 
-bool test_paging_inspect(void) {
+bool test_paging_inspect(void)
+{
     paging_arch_info_t arch;
     paging_arch_query(&arch);
     KASSERT(arch.paging_enabled);
@@ -18,7 +19,6 @@ bool test_paging_inspect(void) {
     KASSERT(stats.virtual_mapped_bytes > 0ULL);
 
     klog_ok("test", "paging_inspect_test passed (%llu mappings, %llu tables)",
-            (unsigned long long)stats.present_mappings,
-            (unsigned long long)stats.table_frames);
+            (unsigned long long)stats.present_mappings, (unsigned long long)stats.table_frames);
     return true;
 }

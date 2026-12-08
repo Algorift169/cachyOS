@@ -1,8 +1,8 @@
-#include "syscall_internal.h"
 #include "drivers/timer.h"
+#include "syscall_internal.h"
 
-int32_t sys_gettime(uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4,
-                    uint32_t a5) {
+int32_t sys_gettime(uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4, uint32_t a5)
+{
     (void)a1;
     (void)a2;
     (void)a3;

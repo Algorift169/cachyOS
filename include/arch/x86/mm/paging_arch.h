@@ -5,24 +5,25 @@
 #include <stdint.h>
 
 /* Control register bit definitions */
-#define X86_CR0_WP   (1ULL << 16)
-#define X86_CR0_PG   (1ULL << 31)
+#define X86_CR0_WP (1ULL << 16)
+#define X86_CR0_PG (1ULL << 31)
 
-#define X86_CR4_PSE   (1ULL << 4)
-#define X86_CR4_PAE   (1ULL << 5)
-#define X86_CR4_PGE   (1ULL << 7)
-#define X86_CR4_LA57  (1ULL << 12)
+#define X86_CR4_PSE (1ULL << 4)
+#define X86_CR4_PAE (1ULL << 5)
+#define X86_CR4_PGE (1ULL << 7)
+#define X86_CR4_LA57 (1ULL << 12)
 #define X86_CR4_PCIDE (1ULL << 17)
-#define X86_CR4_SMEP  (1ULL << 20)
-#define X86_CR4_SMAP  (1ULL << 21)
-#define X86_CR4_PKE   (1ULL << 22)
+#define X86_CR4_SMEP (1ULL << 20)
+#define X86_CR4_SMAP (1ULL << 21)
+#define X86_CR4_PKE (1ULL << 22)
 
 #define X86_MSR_EFER 0xC0000080U
 #define X86_EFER_LME (1ULL << 8)
 #define X86_EFER_LMA (1ULL << 10)
 #define X86_EFER_NXE (1ULL << 11)
 
-typedef struct {
+typedef struct
+{
     uint64_t cr0;
     uint64_t cr2;
     uint64_t cr3;

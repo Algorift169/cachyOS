@@ -1,12 +1,13 @@
-#include "kernel/tests.h"
 #include "drivers/blkdev.h"
 #include "fs/vfs.h"
 #include "kernel/log.h"
 #include "kernel/panic.h"
 #include "kernel/syscall.h"
+#include "kernel/tests.h"
 #include "lib/string.h"
 
-bool test_filesystem_and_syscalls(void) {
+bool test_filesystem_and_syscalls(void)
+{
     char buf[128];
 
     /* 1. Verify RAMFS */
@@ -23,7 +24,8 @@ bool test_filesystem_and_syscalls(void) {
     klog_ok("test", "VFS + RAMFS read/write/seek/unlink passed");
 
     /* 2. Verify CFS if hda is attached */
-    if (blkdev_find("hda") != NULL) {
+    if (blkdev_find("hda") != NULL)
+    {
         int hfd = vfs_open("/hello.txt", VFS_O_RDONLY);
         KASSERT(hfd >= 0);
         memset(buf, 0, sizeof(buf));
@@ -61,8 +63,8 @@ bool test_filesystem_and_syscalls(void) {
     KASSERT(null_wr == -1);
 
     const char *sc_file = blkdev_find("hda") ? "/sc_test.txt" : "/ram_sc.txt";
-    int32_t sfd = syscall_invoke(SYS_OPEN, (uint32_t)sc_file,
-                                 VFS_O_CREAT | VFS_O_RDWR | VFS_O_TRUNC, 0);
+    int32_t sfd =
+        syscall_invoke(SYS_OPEN, (uint32_t)sc_file, VFS_O_CREAT | VFS_O_RDWR | VFS_O_TRUNC, 0);
     KASSERT(sfd >= 0);
     KASSERT(syscall_invoke(SYS_WRITE, (uint32_t)sfd, (uint32_t)"SYS80", 5U) == 5);
     KASSERT(syscall_invoke(SYS_SEEK, (uint32_t)sfd, 0U, VFS_SEEK_SET) == 0);

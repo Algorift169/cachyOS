@@ -9,12 +9,12 @@ CachyOS is a freestanding x86-64 operating system written in C11 and NASM Assemb
 - **Memory Management**: 4 KiB bitmap PMM, x86-64 PML4/PDPT/PD/PT virtual memory, page-fault handling, and a kernel heap.
 - **Processes & Scheduling**: Process control blocks, kernel stacks, process lifecycle, ready queues, and SJF, SRTF, round-robin, and priority schedulers.
 - **Storage & Filesystems**: ATA PIO block devices, VFS, RAMFS, PROCFS, Blackhole, and the native CFS filesystem with a host-side image tool.
-- **Shell & Applications**: Interactive text console, command parser, scheduling controls, filesystem commands, and the Cachy text editor (`ced`).
+- **Shell & Applications**: Interactive text console, command parser, scheduling controls, filesystem commands, the Cachy text editor (`ced`), persistent root/guest authentication, sessions, and CUDO authorization.
 - **Diagnostics**: VGA text display, COM1 serial logging, kernel panic handling, and the in-system dashboard.
 
 ## Shell Commands
 
-The built-in shell includes `ls`, `cd`, `print`, `tree`, `proc`, `ps`, `services`, `meminfo`, `iostat`, `devinfo`, `top`, `scd`, `mkd`, `mkf`, `rm`, `ced`, and `clear`.
+The built-in shell includes `ls`, `cd`, `print`, `tree`, `proc`, `ps`, `services`, `meminfo`, `iostat`, `devinfo`, `top`, `scd`, `mkd`, `mkf`, `rm`, `ced`, `user`, `cudo`, `logout`, and `clear`.
 
 ## Build & Run
 

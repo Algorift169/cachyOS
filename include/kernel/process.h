@@ -5,14 +5,15 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define PROCESS_MAX_PROCS   32U
-#define PROCESS_STACK_SIZE  16384U /* 16 KiB per-process kernel stack */
-#define PROCESS_NAME_MAX    32U
+#define PROCESS_MAX_PROCS 32U
+#define PROCESS_STACK_SIZE 16384U /* 16 KiB per-process kernel stack */
+#define PROCESS_NAME_MAX 32U
 #define PROCESS_PRIO_HIGHEST 0U
 #define PROCESS_PRIO_DEFAULT 2U
-#define PROCESS_PRIO_LOWEST  7U
+#define PROCESS_PRIO_LOWEST 7U
 
-typedef enum {
+typedef enum
+{
     PROC_NEW = 0,
     PROC_READY = 1,
     PROC_RUNNING = 2,
@@ -22,7 +23,8 @@ typedef enum {
 
 typedef void (*proc_entry_t)(void *arg);
 
-typedef struct pcb {
+typedef struct pcb
+{
     /* Identity */
     uint32_t pid;
     uint32_t ppid;
@@ -73,14 +75,13 @@ void pcb_free(pcb_t *proc);
 bool pcb_is_valid_transition(proc_state_t from, proc_state_t to);
 bool pcb_set_state(pcb_t *proc, proc_state_t next_state);
 const char *pcb_state_name(proc_state_t state);
-void pcb_init_context(pcb_t *proc, proc_entry_t entry, void *arg,
-                      void (*trampoline)(void));
+void pcb_init_context(pcb_t *proc, proc_entry_t entry, void *arg, void (*trampoline)(void));
 pcb_t *pcb_get_slot(uint32_t index);
 
 /* Public process management API (kernel/process/process.c) */
 bool process_init(void);
-int32_t process_create(const char *name, proc_entry_t entry, void *arg,
-                       uint32_t priority, uint32_t burst_estimate);
+int32_t process_create(const char *name, proc_entry_t entry, void *arg, uint32_t priority,
+                       uint32_t burst_estimate);
 bool process_terminate(uint32_t pid, int32_t exit_code);
 void process_yield(void);
 bool process_block(uint32_t pid);

@@ -6,14 +6,14 @@
 #define GDT_NUM_ENTRIES 7
 
 static gdt_entry_t gdt_entries[GDT_NUM_ENTRIES];
-static gdt_ptr_t   gdt_ptr;
+static gdt_ptr_t gdt_ptr;
 static tss_entry_t tss_entry;
 
 extern void gdt_flush(uint64_t gdt_ptr_addr);
 extern void tss_flush(uint16_t tss_selector);
 
-static void gdt_set_gate(int idx, uint32_t base, uint32_t limit, uint8_t access,
-                         uint8_t gran) {
+static void gdt_set_gate(int idx, uint32_t base, uint32_t limit, uint8_t access, uint8_t gran)
+{
     gdt_entries[idx].base_low = (uint16_t)(base & 0xFFFFU);
     gdt_entries[idx].base_mid = (uint8_t)((base >> 16) & 0xFFU);
     gdt_entries[idx].base_high = (uint8_t)((base >> 24) & 0xFFU);
@@ -24,7 +24,8 @@ static void gdt_set_gate(int idx, uint32_t base, uint32_t limit, uint8_t access,
     gdt_entries[idx].access = access;
 }
 
-static void write_tss(int idx, uint64_t rsp0) {
+static void write_tss(int idx, uint64_t rsp0)
+{
     uint64_t base = (uint64_t)(uintptr_t)&tss_entry;
     uint32_t limit = (uint32_t)(sizeof(tss_entry_t) - 1U);
 
@@ -41,11 +42,13 @@ static void write_tss(int idx, uint64_t rsp0) {
     upper[1] = 0U;
 }
 
-void tss_set_kernel_stack(uint64_t rsp0) {
+void tss_set_kernel_stack(uint64_t rsp0)
+{
     tss_entry.rsp0 = rsp0;
 }
 
-void gdt_init(void) {
+void gdt_init(void)
+{
     gdt_ptr.limit = (uint16_t)(sizeof(gdt_entry_t) * GDT_NUM_ENTRIES - 1U);
     gdt_ptr.base = (uint64_t)(uintptr_t)&gdt_entries[0];
 
@@ -65,6 +68,5 @@ void gdt_init(void) {
     gdt_flush((uint64_t)(uintptr_t)&gdt_ptr);
     tss_flush(GDT_TSS_SEL);
 
-    klog_ok("gdt", "GDT initialized (%u descriptors, TSS @ 0x%02x)",
-            GDT_NUM_ENTRIES, GDT_TSS_SEL);
+    klog_ok("gdt", "GDT initialized (%u descriptors, TSS @ 0x%02x)", GDT_NUM_ENTRIES, GDT_TSS_SEL);
 }

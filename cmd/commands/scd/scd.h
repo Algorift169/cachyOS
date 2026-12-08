@@ -10,7 +10,8 @@
 #define SCD_MAX_GANTT 64U
 #define SCD_AGING_INTERVAL 5U
 
-typedef enum {
+typedef enum
+{
     SCD_MODE_NONE = 0,
     SCD_MODE_HELP,
     SCD_MODE_LIST,
@@ -19,7 +20,8 @@ typedef enum {
     SCD_MODE_SIM,
 } scd_mode_t;
 
-typedef enum {
+typedef enum
+{
     SCD_ALGO_FCFS = 0,
     SCD_ALGO_SJF,
     SCD_ALGO_SRTF,
@@ -29,7 +31,8 @@ typedef enum {
     SCD_ALGO_AGING,
 } scd_algo_t;
 
-typedef struct {
+typedef struct
+{
     char name[32];
     uint32_t id;
     uint32_t at;
@@ -47,14 +50,16 @@ typedef struct {
     bool completed;
 } scd_sim_proc_t;
 
-typedef struct {
+typedef struct
+{
     char name[16];
     uint32_t start;
     uint32_t end;
     bool is_idle;
 } scd_gantt_slice_t;
 
-typedef struct {
+typedef struct
+{
     scd_mode_t mode;
     scd_algo_t algo;
     uint32_t count;
@@ -71,9 +76,8 @@ const char *scd_algo_name(scd_algo_t algo);
 bool scd_run_simulation(scd_request_t *req, bool interactive);
 bool scd_run_live(const scd_request_t *req, uint32_t max_monitor_ticks);
 
-void scd_print_results(const char *mode_str, const char *algo_str,
-                       uint32_t quantum, bool show_quantum,
-                       const scd_sim_proc_t *procs, uint32_t count,
+void scd_print_results(const char *mode_str, const char *algo_str, uint32_t quantum,
+                       bool show_quantum, const scd_sim_proc_t *procs, uint32_t count,
                        const scd_gantt_slice_t *gantt, uint32_t gantt_count);
 
 bool cmd_scd(int argc, char *argv[]);

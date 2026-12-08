@@ -2,7 +2,8 @@
 #include "kernel/panic.h"
 #include "mm/paging_inspect.h"
 
-bool test_paging_fault(void) {
+bool test_paging_fault(void)
+{
     registers_t regs = {0};
     regs.rip = 0x00100000ULL;
 
@@ -26,7 +27,6 @@ bool test_paging_fault(void) {
     KASSERT(fs.total_faults >= 5ULL);
     KASSERT(fs.history_count >= 5U);
 
-    klog_ok("test", "paging_fault_test passed (total=%llu)",
-            (unsigned long long)fs.total_faults);
+    klog_ok("test", "paging_fault_test passed (total=%llu)", (unsigned long long)fs.total_faults);
     return true;
 }

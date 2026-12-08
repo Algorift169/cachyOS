@@ -1,4 +1,3 @@
-#include "kernel/tests.h"
 #include "arch/x86/io.h"
 #include "drivers/timer.h"
 #include "kernel/log.h"
@@ -6,27 +5,31 @@
 #include "kernel/process.h"
 #include "kernel/ready_queue.h"
 #include "kernel/scheduler.h"
+#include "kernel/tests.h"
 #include "kernel/visualizer.h"
 #include "lib/string.h"
 
 static volatile uint32_t coop_log[4];
 static volatile uint32_t coop_idx = 0U;
 
-static void coop_worker_a(void *arg) {
+static void coop_worker_a(void *arg)
+{
     (void)arg;
     coop_log[coop_idx++] = 11U;
     process_yield();
     coop_log[coop_idx++] = 12U;
 }
 
-static void coop_worker_b(void *arg) {
+static void coop_worker_b(void *arg)
+{
     (void)arg;
     coop_log[coop_idx++] = 21U;
     process_yield();
     coop_log[coop_idx++] = 22U;
 }
 
-typedef struct {
+typedef struct
+{
     volatile uint32_t *counter;
     uint32_t target_ticks;
     volatile uint32_t *finish_order;
@@ -34,19 +37,23 @@ typedef struct {
     uint32_t id;
 } busy_worker_arg_t;
 
-static void busy_worker_entry(void *raw_arg) {
+static void busy_worker_entry(void *raw_arg)
+{
     busy_worker_arg_t *w = (busy_worker_arg_t *)raw_arg;
     pcb_t *self = process_get_current();
 
     /* Run until executed_ticks reaches target_ticks (no voluntary yield!) */
-    while (self->executed_ticks < w->target_ticks) {
-        if (w->counter != NULL) {
+    while (self->executed_ticks < w->target_ticks)
+    {
+        if (w->counter != NULL)
+        {
             (*w->counter)++;
         }
         cpu_hlt();
     }
 
-    if (w->finish_order != NULL && w->finish_idx != NULL) {
+    if (w->finish_order != NULL && w->finish_idx != NULL)
+    {
         uint32_t flags = cpu_irq_save();
         uint32_t pos = (*w->finish_idx)++;
         w->finish_order[pos] = w->id;
@@ -54,17 +61,22 @@ static void busy_worker_entry(void *raw_arg) {
     }
 }
 
-static void wait_for_pids_done(const int32_t *pids, uint32_t count) {
-    for (;;) {
+static void wait_for_pids_done(const int32_t *pids, uint32_t count)
+{
+    for (;;)
+    {
         bool any_alive = false;
-        for (uint32_t i = 0; i < count; i++) {
+        for (uint32_t i = 0; i < count; i++)
+        {
             pcb_t *p = process_get_by_pid((uint32_t)pids[i]);
-            if (p != NULL && p->state != PROC_TERMINATED) {
+            if (p != NULL && p->state != PROC_TERMINATED)
+            {
                 any_alive = true;
                 break;
             }
         }
-        if (!any_alive) {
+        if (!any_alive)
+        {
             break;
         }
         process_yield();
@@ -72,7 +84,8 @@ static void wait_for_pids_done(const int32_t *pids, uint32_t count) {
     }
 }
 
-static void test_pcb_and_ready_queue(void) {
+static void test_pcb_and_ready_queue(void)
+{
     /* 1. PCB state transition validation */
     pcb_t *dummy = pcb_alloc("dummy_pcb", 1U, true);
     KASSERT(dummy != NULL);
@@ -105,7 +118,8 @@ static void test_pcb_and_ready_queue(void) {
     klog_ok("test", "PCB lifecycle, PID uniqueness, stack align & ready queue passed");
 }
 
-static void test_cooperative_ctx_switch(void) {
+static void test_cooperative_ctx_switch(void)
+{
     scheduler_enable(false);
     KASSERT(scheduler_set_policy(SCHED_POLICY_RR));
 
@@ -122,12 +136,12 @@ static void test_cooperative_ctx_switch(void) {
 
     /* Both processes must have executed stage 1, yielded, and resumed stage 2 */
     KASSERT(coop_idx == 4U);
-    KASSERT(coop_log[0] == 11U && coop_log[1] == 21U &&
-            coop_log[2] == 12U && coop_log[3] == 22U);
+    KASSERT(coop_log[0] == 11U && coop_log[1] == 21U && coop_log[2] == 12U && coop_log[3] == 22U);
     klog_ok("test", "x86 ctx_switch + cooperative yield/resume passed");
 }
 
-static void test_rr_preemption(void) {
+static void test_rr_preemption(void)
+{
     scheduler_enable(false);
     sched_stats_reset();
     KASSERT(scheduler_set_policy(SCHED_POLICY_RR));
@@ -156,7 +170,8 @@ static void test_rr_preemption(void) {
             st.total_preemptions, st.total_context_switches);
 }
 
-static void test_sjf_and_priority_np(void) {
+static void test_sjf_and_priority_np(void)
+{
     /* Test SJF: worker_D(3) -> worker_B(4) -> worker_C(6) -> worker_A(8) */
     scheduler_enable(false);
     sched_stats_reset();
@@ -182,7 +197,8 @@ static void test_sjf_and_priority_np(void) {
     scheduler_get_stats(&st);
     KASSERT(order[0] == 4U && order[1] == 2U && order[2] == 3U && order[3] == 1U);
     KASSERT(sched_stats_avg_turnaround(&st) >= sched_stats_avg_waiting(&st));
-    klog_ok("test", "SJF non-preemptive order (D->B->C->A) & metrics passed (avg_wait=%u, avg_turn=%u)",
+    klog_ok("test",
+            "SJF non-preemptive order (D->B->C->A) & metrics passed (avg_wait=%u, avg_turn=%u)",
             sched_stats_avg_waiting(&st), sched_stats_avg_turnaround(&st));
     process_reap_terminated();
 
@@ -209,7 +225,8 @@ static void test_sjf_and_priority_np(void) {
     klog_ok("test", "Priority Non-Preemptive order (B->A->D->C) passed");
 }
 
-static void test_srtf_and_priority_preemptive(void) {
+static void test_srtf_and_priority_preemptive(void)
+{
     /* SRTF: start long(12), then spawn short(2) -> short finishes first */
     scheduler_enable(false);
     sched_stats_reset();
@@ -251,7 +268,8 @@ static void test_srtf_and_priority_preemptive(void) {
     klog_ok("test", "Priority Preemptive (high preempts low) passed");
 }
 
-static void test_aging_starvation_prevention(void) {
+static void test_aging_starvation_prevention(void)
+{
     scheduler_enable(false);
     KASSERT(scheduler_set_policy(SCHED_POLICY_PRIORITY_NP));
 
@@ -264,7 +282,8 @@ static void test_aging_starvation_prevention(void) {
 
     /* Simulate 25 timer ticks while starved_p remains in READY queue */
     scheduler_enable(true);
-    for (uint32_t t = 0; t < SCHED_AGING_THRESHOLD + 2U; t++) {
+    for (uint32_t t = 0; t < SCHED_AGING_THRESHOLD + 2U; t++)
+    {
         scheduler_on_tick(timer_get_ticks());
     }
     scheduler_enable(false);
@@ -275,7 +294,8 @@ static void test_aging_starvation_prevention(void) {
     klog_ok("test", "Priority aging (starvation prevention) passed");
 }
 
-bool test_scheduler_and_multitasking(void) {
+bool test_scheduler_and_multitasking(void)
+{
     test_pcb_and_ready_queue();
     test_cooperative_ctx_switch();
     test_rr_preemption();

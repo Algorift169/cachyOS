@@ -9,7 +9,8 @@
 #define HEAP_MAGIC 0xCA5EA901U
 #define HEAP_ALIGN 16U
 
-typedef struct heap_block {
+typedef struct heap_block
+{
     uint32_t magic;
     uint32_t is_free;
     size_t size; /* Payload size in bytes */
@@ -23,29 +24,35 @@ typedef struct heap_block {
 static heap_block_t *heap_head = NULL;
 static uint32_t heap_mapped_end = KERNEL_HEAP_START;
 
-static inline size_t align_up(size_t n) {
+static inline size_t align_up(size_t n)
+{
     return (n + (HEAP_ALIGN - 1U)) & ~(HEAP_ALIGN - 1U);
 }
 
-static bool heap_expand(size_t extra_bytes) {
+static bool heap_expand(size_t extra_bytes)
+{
     uint32_t new_end = PAGE_ALIGN_UP(heap_mapped_end + (uint32_t)extra_bytes);
-    if (new_end - KERNEL_HEAP_START > KERNEL_HEAP_MAX_SIZE) {
+    if (new_end - KERNEL_HEAP_START > KERNEL_HEAP_MAX_SIZE)
+    {
         return false;
     }
 
     uint32_t old_end = heap_mapped_end;
-    for (uint32_t vaddr = old_end; vaddr < new_end; vaddr += PAGE_SIZE) {
+    for (uint32_t vaddr = old_end; vaddr < new_end; vaddr += PAGE_SIZE)
+    {
         uint32_t phys = pmm_alloc_page();
-        if (phys == 0U ||
-            !vmm_map_page(vaddr, phys, VMM_PRESENT | VMM_WRITABLE)) {
-            if (phys != 0U) {
+        if (phys == 0U || !vmm_map_page(vaddr, phys, VMM_PRESENT | VMM_WRITABLE))
+        {
+            if (phys != 0U)
+            {
                 pmm_free_page(phys);
             }
-            for (uint32_t rollback = old_end; rollback < vaddr;
-                 rollback += PAGE_SIZE) {
+            for (uint32_t rollback = old_end; rollback < vaddr; rollback += PAGE_SIZE)
+            {
                 uint32_t p = vmm_get_physical_address(rollback);
                 vmm_unmap_page(rollback);
-                if (p != 0U) {
+                if (p != 0U)
+                {
                     pmm_free_page(p);
                 }
             }
@@ -55,7 +62,8 @@ static bool heap_expand(size_t extra_bytes) {
 
     /* Append newly mapped region as a free block and coalesce with tail if free */
     heap_block_t *tail = heap_head;
-    while (tail != NULL && tail->next != NULL) {
+    while (tail != NULL && tail->next != NULL)
+    {
         tail = tail->next;
     }
 
@@ -66,13 +74,17 @@ static bool heap_expand(size_t extra_bytes) {
     new_block->prev = tail;
     new_block->next = NULL;
 
-    if (tail != NULL) {
+    if (tail != NULL)
+    {
         tail->next = new_block;
-        if (tail->is_free) {
+        if (tail->is_free)
+        {
             tail->size += HEAP_HEADER_SIZE + new_block->size;
             tail->next = NULL;
         }
-    } else {
+    }
+    else
+    {
         heap_head = new_block;
     }
 
@@ -80,43 +92,48 @@ static bool heap_expand(size_t extra_bytes) {
     return true;
 }
 
-bool heap_init(void) {
+bool heap_init(void)
+{
     heap_head = NULL;
     heap_mapped_end = KERNEL_HEAP_START;
 
-    if (!heap_expand(KERNEL_HEAP_INITIAL_SIZE)) {
+    if (!heap_expand(KERNEL_HEAP_INITIAL_SIZE))
+    {
         klog_error("heap", "Failed to initialize kernel heap");
         return false;
     }
 
-    klog_ok("heap", "Kernel heap initialized @ 0x%08x (%u KiB)",
-            KERNEL_HEAP_START,
+    klog_ok("heap", "Kernel heap initialized @ 0x%08x (%u KiB)", KERNEL_HEAP_START,
             (heap_mapped_end - KERNEL_HEAP_START) / 1024U);
     return true;
 }
 
-static void split_block(heap_block_t *block, size_t needed) {
-    if (block->size < needed + HEAP_HEADER_SIZE + HEAP_ALIGN) {
+static void split_block(heap_block_t *block, size_t needed)
+{
+    if (block->size < needed + HEAP_HEADER_SIZE + HEAP_ALIGN)
+    {
         return;
     }
     uint8_t *base = (uint8_t *)block;
-    heap_block_t *rem =
-        (heap_block_t *)(base + HEAP_HEADER_SIZE + needed);
+    heap_block_t *rem = (heap_block_t *)(base + HEAP_HEADER_SIZE + needed);
     rem->magic = HEAP_MAGIC;
     rem->is_free = 1U;
     rem->size = block->size - needed - HEAP_HEADER_SIZE;
     rem->prev = block;
     rem->next = block->next;
 
-    if (block->next != NULL) {
+    if (block->next != NULL)
+    {
         block->next->prev = rem;
     }
     block->next = rem;
     block->size = needed;
 }
 
-void *kmalloc(size_t size) {
-    if (size == 0U || heap_head == NULL) {
+void *kmalloc(size_t size)
+{
+    if (size == 0U || heap_head == NULL)
+    {
         return NULL;
     }
 
@@ -124,12 +141,15 @@ void *kmalloc(size_t size) {
     uint32_t flags = cpu_irq_save();
 
     heap_block_t *curr = heap_head;
-    while (curr != NULL) {
-        if (curr->magic != HEAP_MAGIC) {
+    while (curr != NULL)
+    {
+        if (curr->magic != HEAP_MAGIC)
+        {
             cpu_irq_restore(flags);
             PANIC("Heap corruption detected at 0x%08x", (uint32_t)curr);
         }
-        if (curr->is_free && curr->size >= needed) {
+        if (curr->is_free && curr->size >= needed)
+        {
             split_block(curr, needed);
             curr->is_free = 0U;
             cpu_irq_restore(flags);
@@ -140,18 +160,22 @@ void *kmalloc(size_t size) {
 
     /* Try expanding the heap */
     size_t grow = needed + HEAP_HEADER_SIZE;
-    if (grow < PAGE_SIZE * 16U) {
+    if (grow < PAGE_SIZE * 16U)
+    {
         grow = PAGE_SIZE * 16U;
     }
-    if (!heap_expand(grow)) {
+    if (!heap_expand(grow))
+    {
         cpu_irq_restore(flags);
         return NULL;
     }
 
     /* Retry once after expansion */
     curr = heap_head;
-    while (curr != NULL) {
-        if (curr->is_free && curr->size >= needed) {
+    while (curr != NULL)
+    {
+        if (curr->is_free && curr->size >= needed)
+        {
             split_block(curr, needed);
             curr->is_free = 0U;
             cpu_irq_restore(flags);
@@ -164,54 +188,63 @@ void *kmalloc(size_t size) {
     return NULL;
 }
 
-void *kcalloc(size_t count, size_t size) {
-    if (count == 0U || size == 0U) {
+void *kcalloc(size_t count, size_t size)
+{
+    if (count == 0U || size == 0U)
+    {
         return NULL;
     }
-    if (count > ((size_t)-1) / size) {
+    if (count > ((size_t)-1) / size)
+    {
         return NULL;
     }
     size_t total = count * size;
     void *ptr = kmalloc(total);
-    if (ptr != NULL) {
+    if (ptr != NULL)
+    {
         memset(ptr, 0, total);
     }
     return ptr;
 }
 
-void kfree(void *ptr) {
-    if (ptr == NULL) {
+void kfree(void *ptr)
+{
+    if (ptr == NULL)
+    {
         return;
     }
 
     uint32_t flags = cpu_irq_save();
-    heap_block_t *block =
-        (heap_block_t *)((uint8_t *)ptr - HEAP_HEADER_SIZE);
+    heap_block_t *block = (heap_block_t *)((uint8_t *)ptr - HEAP_HEADER_SIZE);
 
-    if (block->magic != HEAP_MAGIC) {
+    if (block->magic != HEAP_MAGIC)
+    {
         cpu_irq_restore(flags);
-        PANIC("kfree: invalid pointer or corrupted heap @ 0x%08x",
-              (uint32_t)ptr);
+        PANIC("kfree: invalid pointer or corrupted heap @ 0x%08x", (uint32_t)ptr);
     }
 
     block->is_free = 1U;
 
     /* Coalesce with next block if free */
-    if (block->next != NULL && block->next->is_free) {
+    if (block->next != NULL && block->next->is_free)
+    {
         heap_block_t *next = block->next;
         block->size += HEAP_HEADER_SIZE + next->size;
         block->next = next->next;
-        if (next->next != NULL) {
+        if (next->next != NULL)
+        {
             next->next->prev = block;
         }
     }
 
     /* Coalesce with previous block if free */
-    if (block->prev != NULL && block->prev->is_free) {
+    if (block->prev != NULL && block->prev->is_free)
+    {
         heap_block_t *prev = block->prev;
         prev->size += HEAP_HEADER_SIZE + block->size;
         prev->next = block->next;
-        if (block->next != NULL) {
+        if (block->next != NULL)
+        {
             block->next->prev = prev;
         }
     }
@@ -219,28 +252,33 @@ void kfree(void *ptr) {
     cpu_irq_restore(flags);
 }
 
-void *krealloc(void *ptr, size_t new_size) {
-    if (ptr == NULL) {
+void *krealloc(void *ptr, size_t new_size)
+{
+    if (ptr == NULL)
+    {
         return kmalloc(new_size);
     }
-    if (new_size == 0U) {
+    if (new_size == 0U)
+    {
         kfree(ptr);
         return NULL;
     }
 
-    heap_block_t *block =
-        (heap_block_t *)((uint8_t *)ptr - HEAP_HEADER_SIZE);
-    if (block->magic != HEAP_MAGIC) {
+    heap_block_t *block = (heap_block_t *)((uint8_t *)ptr - HEAP_HEADER_SIZE);
+    if (block->magic != HEAP_MAGIC)
+    {
         PANIC("krealloc: invalid pointer @ 0x%08x", (uint32_t)ptr);
     }
 
     size_t aligned = align_up(new_size);
-    if (block->size >= aligned) {
+    if (block->size >= aligned)
+    {
         return ptr;
     }
 
     void *new_ptr = kmalloc(new_size);
-    if (new_ptr == NULL) {
+    if (new_ptr == NULL)
+    {
         return NULL;
     }
     memcpy(new_ptr, ptr, block->size < new_size ? block->size : new_size);
@@ -248,19 +286,25 @@ void *krealloc(void *ptr, size_t new_size) {
     return new_ptr;
 }
 
-void heap_get_stats(heap_stats_t *stats) {
-    if (stats == NULL) {
+void heap_get_stats(heap_stats_t *stats)
+{
+    if (stats == NULL)
+    {
         return;
     }
     memset(stats, 0, sizeof(heap_stats_t));
     uint32_t flags = cpu_irq_save();
     stats->total_bytes = (size_t)(heap_mapped_end - KERNEL_HEAP_START);
     heap_block_t *curr = heap_head;
-    while (curr != NULL) {
+    while (curr != NULL)
+    {
         stats->block_count++;
-        if (curr->is_free) {
+        if (curr->is_free)
+        {
             stats->free_bytes += curr->size;
-        } else {
+        }
+        else
+        {
             stats->used_bytes += curr->size;
         }
         curr = curr->next;

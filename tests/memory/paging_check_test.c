@@ -2,7 +2,8 @@
 #include "kernel/panic.h"
 #include "mm/paging_inspect.h"
 
-bool test_paging_check(void) {
+bool test_paging_check(void)
+{
     paging_check_report_t report;
     paging_run_checks(0U, &report);
     KASSERT(report.count > 0U);

@@ -8,7 +8,8 @@
  * interrupt-driven kernel context switches.
  * Offsets must match arch/x86/cpu/context_switch.asm.
  */
-typedef struct __attribute__((packed)) {
+typedef struct __attribute__((packed))
+{
     uint64_t rsp;    /* +0  */
     uint64_t rbp;    /* +8  */
     uint64_t rbx;    /* +16 */

@@ -2,7 +2,7 @@
 
 ## Overview
 
-CachyOS boots as a 32-bit ELF kernel (`build/cachyos.elf`) loaded by **GRUB2** via the **Multiboot2** specification.
+CachyOS boots as a 64-bit ELF kernel (`build/cachyos.elf`) loaded by **GRUB2** via the **Multiboot2** specification.
 
 ## Boot Sequence
 
@@ -27,4 +27,8 @@ CachyOS boots as a 32-bit ELF kernel (`build/cachyos.elf`) loaded by **GRUB2** v
    - Enables hardware interrupts (`sti`).
    - Initializes storage & filesystems: `ata_init()`, `vfs_init()`, `ramfs_register()`, `cfs_register()`, mounts `hda` (`cfs`) at `/` and `ramfs` at `/ram`.
    - Initializes `process_init()` and `syscall_init()`.
+   - Initializes persistent authentication storage after CFS root mounting.
+   - Runs kernel verification tests in test builds.
+   - In normal builds, presents first-boot root setup or the UID/password login screen before `shell_init()`.
+   - Creates a test-only passwordless root fixture only in `CACHYOS_TEST_MODE` builds.
    - Runs the kernel verification suite (`test_memory_subsystems()`, `test_filesystem_and_syscalls()`).

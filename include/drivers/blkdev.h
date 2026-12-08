@@ -8,14 +8,14 @@
 
 typedef struct blkdev blkdev_t;
 
-struct blkdev {
+struct blkdev
+{
     char name[16];
     uint32_t block_size;
     uint32_t total_blocks;
     void *priv;
     bool (*read_blocks)(blkdev_t *dev, uint32_t lba, uint32_t count, void *buf);
-    bool (*write_blocks)(blkdev_t *dev, uint32_t lba, uint32_t count,
-                         const void *buf);
+    bool (*write_blocks)(blkdev_t *dev, uint32_t lba, uint32_t count, const void *buf);
 };
 
 bool blkdev_register(blkdev_t *dev);

@@ -41,11 +41,13 @@ static const char *const exception_names[32] = {
     "Reserved (31)",
 };
 
-void isr_register_handler(uint8_t vector, isr_handler_t handler) {
+void isr_register_handler(uint8_t vector, isr_handler_t handler)
+{
     interrupt_handlers[vector] = handler;
 }
 
-static void handle_exception(registers_t *regs) {
+static void handle_exception(registers_t *regs)
+{
     uint32_t vec = regs->int_no;
     const char *name = (vec < 32) ? exception_names[vec] : "Unknown Exception";
 
@@ -58,7 +60,8 @@ static void handle_exception(registers_t *regs) {
                (unsigned long long)regs->rax, (unsigned long long)regs->rbx,
                (unsigned long long)regs->rcx, (unsigned long long)regs->rdx);
 
-    if (vec == EXC_PAGE_FAULT) {
+    if (vec == EXC_PAGE_FAULT)
+    {
         uint64_t cr2 = cpu_read_cr2();
         klog_error("cpu", "  CR2=0x%llx (%s %s %s)", (unsigned long long)cr2,
                    (regs->err_code & 0x1U) ? "protection-violation" : "not-present",
@@ -67,7 +70,8 @@ static void handle_exception(registers_t *regs) {
     }
 
     /* Breakpoint / Debug are non-fatal if no custom handler is installed */
-    if (vec == EXC_BREAKPOINT || vec == EXC_DEBUG) {
+    if (vec == EXC_BREAKPOINT || vec == EXC_DEBUG)
+    {
         return;
     }
 
@@ -75,17 +79,22 @@ static void handle_exception(registers_t *regs) {
           (unsigned long long)regs->rip);
 }
 
-void isr_dispatch(registers_t *regs) {
+void isr_dispatch(registers_t *regs)
+{
     uint32_t vec = regs->int_no;
 
-    if (vec < 256 && interrupt_handlers[vec] != 0) {
+    if (vec < 256 && interrupt_handlers[vec] != 0)
+    {
         interrupt_handlers[vec](regs);
-    } else if (vec < 32) {
+    }
+    else if (vec < 32)
+    {
         handle_exception(regs);
     }
 
     /* Send EOI for hardware IRQs (32..47) */
-    if (vec >= IRQ_BASE && vec < IRQ_BASE + 16) {
+    if (vec >= IRQ_BASE && vec < IRQ_BASE + 16)
+    {
         pic_send_eoi((uint8_t)(vec - IRQ_BASE));
     }
 }

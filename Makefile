@@ -27,7 +27,13 @@ endif
 AS   := nasm
 QEMU := qemu-system-x86_64
 
-CFLAGS := $(TARGET_CFLAGS) -std=c11 -ffreestanding -fno-stack-protector \
+ifneq ($(filter test test-persist,$(MAKECMDGOALS)),)
+TEST_CFLAGS := -DCACHYOS_TEST_MODE=1
+else
+TEST_CFLAGS :=
+endif
+
+CFLAGS := $(TARGET_CFLAGS) $(TEST_CFLAGS) -std=c11 -ffreestanding -fno-stack-protector \
           -fno-pic -fno-pie -nostdlib -O2 -g \
           -Wall -Wextra -Wshadow -Wpointer-arith \
           -Werror=implicit-function-declaration -Werror=return-type \
@@ -91,6 +97,14 @@ C_SRCS := \
     fs/blackhole/blackhole.c \
     kernel/fs/rootfs_init.c \
     kernel/security/cudo.c \
+    kernel/security/cudo_auth.c \
+    kernel/auth/auth.c \
+    kernel/auth/auth_storage.c \
+    kernel/auth/auth_hash.c \
+    kernel/auth/auth_validate.c \
+    kernel/auth/login/login.c \
+    kernel/user/uid.c \
+    kernel/session/session.c \
     kernel/recovery/recovery.c \
     kernel/services/service_mgr.c \
     kernel/services/services_impl.c \
@@ -126,6 +140,8 @@ C_SRCS := \
     cmd/commands/mkf.c \
     cmd/commands/rm.c \
     cmd/commands/ced.c \
+    cmd/commands/cudo.c \
+    cmd/commands/user/user_cmd.c \
     cmd/signal.c \
     cmd/timeout.c \
     cmd/shell.c \
@@ -198,21 +214,21 @@ $(DISK_IMG): $(MKFS_CFS)
 	$(MKFS_CFS) info $@
 
 launch: $(ISO) $(DISK_IMG)
-	$(QEMU) -cdrom $(ISO) -hda $(DISK_IMG) -m $(QEMU_RAM) \
+	$(QEMU) -cpu max -cdrom $(ISO) -hda $(DISK_IMG) -m $(QEMU_RAM) \
 		-chardev stdio,id=ser0,logfile=$(OS_LOG),signal=off -serial chardev:ser0 \
 		-no-reboot
 
 run: launch
 
 debug: $(ISO) $(DISK_IMG)
-	$(QEMU) -cdrom $(ISO) -hda $(DISK_IMG) -m $(QEMU_RAM) \
+	$(QEMU) -cpu max -cdrom $(ISO) -hda $(DISK_IMG) -m $(QEMU_RAM) \
 		-chardev stdio,id=ser0,logfile=$(OS_LOG),signal=off -serial chardev:ser0 \
 		-s -S -no-reboot
 
 test: $(ISO) $(DISK_IMG)
 	@echo "[TEST] Booting CachyOS in QEMU (4 GiB RAM, headless verification)..."
 	@rm -f $(OS_LOG)
-	@timeout 10 $(QEMU) -cdrom $(ISO) -hda $(DISK_IMG) -display none -m $(QEMU_RAM) \
+	@timeout 10 $(QEMU) -cpu max -cdrom $(ISO) -hda $(DISK_IMG) -display none -m $(QEMU_RAM) \
 		-serial file:$(OS_LOG) -no-reboot >/dev/null 2>&1 || true
 	@cat $(OS_LOG)
 	@grep -q "ALL TESTS PASSED" $(OS_LOG) || (echo "[FAIL] Boot verification failed!" && exit 1)
@@ -221,12 +237,12 @@ test-persist: $(ISO)
 	@echo "[TEST-PERSIST] Formatting fresh disk.img and running Boot 1..."
 	@rm -f $(DISK_IMG) $(OS_LOG)
 	@$(MAKE) $(DISK_IMG)
-	@timeout 10 $(QEMU) -cdrom $(ISO) -hda $(DISK_IMG) -display none -m $(QEMU_RAM) \
+	@timeout 10 $(QEMU) -cpu max -cdrom $(ISO) -hda $(DISK_IMG) -display none -m $(QEMU_RAM) \
 		-serial file:$(OS_LOG) -no-reboot >/dev/null 2>&1 || true
 	@grep -q "ALL TESTS PASSED" $(OS_LOG) || (cat $(OS_LOG) && echo "[FAIL] Boot 1 failed!" && exit 1)
 	@echo "[TEST-PERSIST] Rebooting on SAME disk.img (Boot 2)..."
 	@rm -f $(OS_LOG)
-	@timeout 10 $(QEMU) -cdrom $(ISO) -hda $(DISK_IMG) -display none -m $(QEMU_RAM) \
+	@timeout 10 $(QEMU) -cpu max -cdrom $(ISO) -hda $(DISK_IMG) -display none -m $(QEMU_RAM) \
 		-serial file:$(OS_LOG) -no-reboot >/dev/null 2>&1 || true
 	@cat $(OS_LOG)
 	@grep -q "Tests A-D (file, config, logs, recovery) survived reboot" $(OS_LOG) || (echo "[FAIL] Reboot persistence verification failed!" && exit 1)

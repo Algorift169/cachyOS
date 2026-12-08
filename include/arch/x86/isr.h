@@ -5,28 +5,29 @@
 
 /* IRQ numbers mapped to IDT vectors 32..47 */
 #define IRQ_BASE 32
-#define IRQ0     32 /* PIT Timer */
-#define IRQ1     33 /* PS/2 Keyboard */
-#define IRQ14    46 /* Primary ATA */
-#define IRQ15    47 /* Secondary ATA */
+#define IRQ0 32  /* PIT Timer */
+#define IRQ1 33  /* PS/2 Keyboard */
+#define IRQ14 46 /* Primary ATA */
+#define IRQ15 47 /* Secondary ATA */
 
 /* CPU exception vectors */
-#define EXC_DIVIDE_ERROR     0
-#define EXC_DEBUG            1
-#define EXC_NMI              2
-#define EXC_BREAKPOINT       3
-#define EXC_OVERFLOW         4
-#define EXC_BOUND_RANGE      5
-#define EXC_INVALID_OPCODE   6
-#define EXC_DEVICE_NA        7
-#define EXC_DOUBLE_FAULT     8
-#define EXC_INVALID_TSS      10
-#define EXC_SEG_NOT_PRESENT  11
-#define EXC_STACK_SEG_FAULT  12
-#define EXC_GENERAL_PROT     13
-#define EXC_PAGE_FAULT       14
+#define EXC_DIVIDE_ERROR 0
+#define EXC_DEBUG 1
+#define EXC_NMI 2
+#define EXC_BREAKPOINT 3
+#define EXC_OVERFLOW 4
+#define EXC_BOUND_RANGE 5
+#define EXC_INVALID_OPCODE 6
+#define EXC_DEVICE_NA 7
+#define EXC_DOUBLE_FAULT 8
+#define EXC_INVALID_TSS 10
+#define EXC_SEG_NOT_PRESENT 11
+#define EXC_STACK_SEG_FAULT 12
+#define EXC_GENERAL_PROT 13
+#define EXC_PAGE_FAULT 14
 
-typedef struct __attribute__((packed)) {
+typedef struct __attribute__((packed))
+{
     uint64_t r15;
     uint64_t r14;
     uint64_t r13;
